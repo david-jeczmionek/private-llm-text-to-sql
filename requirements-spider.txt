@@ -1,0 +1,5 @@
+# Extra packages for the Spider evaluation (eval/run_spider.py and the official scorer)
+-r requirements.txt
+nltk>=3.8
+sqlparse>=0.4
+gdown>=5.0

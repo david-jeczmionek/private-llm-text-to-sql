@@ -6,12 +6,16 @@ Defence in depth for LLM-written SQL:
      (no writes, ATTACH, PRAGMA, schema changes, ...);
   3. only a single SELECT/WITH statement is accepted;
   4. a progress handler aborts queries after a time budget and results are capped.
+
+The same four layers protect any SQLite file (connect_readonly + execute), which is how the
+Spider benchmark databases are queried as well.
 """
 import os
 import re
 import sqlite3
 import threading
 import time
+import urllib.parse
 from pathlib import Path
 
 from . import seed
@@ -41,11 +45,24 @@ def ensure_db() -> str:
     return DB_PATH
 
 
+def connect_readonly(path: str | os.PathLike, authorizer: bool = True) -> sqlite3.Connection:
+    """Read-only, immutable connection to any SQLite file (layers 1 and 2).
+
+    authorizer=False is for trusted code that reads the schema; model SQL always runs with it.
+    Text that is not valid UTF-8 (a few Spider databases have Latin-1 bytes) is decoded with
+    replacement characters instead of failing the whole query.
+    """
+    conn = sqlite3.connect(f"file:{urllib.parse.quote(str(path))}?mode=ro&immutable=1", uri=True)
+    conn.text_factory = lambda b: b.decode("utf-8", errors="replace")
+    conn.execute("PRAGMA query_only = ON")
+    if authorizer:
+        conn.set_authorizer(_authorizer)
+    return conn
+
+
 def _open() -> sqlite3.Connection:
     ensure_db()
-    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro&immutable=1", uri=True)
-    conn.execute("PRAGMA query_only = ON")
-    return conn
+    return connect_readonly(DB_PATH, authorizer=False)
 
 
 def _query_conn() -> sqlite3.Connection:
@@ -112,17 +129,21 @@ def validate(sql: str) -> str:
 
 
 def run_query(sql: str) -> dict:
-    conn = _query_conn()
-    deadline = time.monotonic() + TIMEOUT_S
+    return execute(_query_conn(), sql)
+
+
+def execute(conn: sqlite3.Connection, sql: str, max_rows: int = MAX_ROWS, timeout_s: float = TIMEOUT_S) -> dict:
+    """Runs one validated query on a connection from connect_readonly (layers 3 and 4 live here)."""
+    deadline = time.monotonic() + timeout_s
     conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
     try:
         cur = conn.execute(sql)
         columns = [d[0] for d in cur.description or []]
-        rows = cur.fetchmany(MAX_ROWS + 1)
+        rows = cur.fetchmany(max_rows + 1)
     except sqlite3.Error as e:
         msg = str(e)
         if msg == "interrupted":
-            msg = f"query took longer than {TIMEOUT_S:.0f} s and was stopped"
+            msg = f"query took longer than {timeout_s:.0f} s and was stopped"
         elif "not authorized" in msg:
             msg = "not authorized: this connection can only read data"
         raise QueryError(msg) from e
@@ -130,8 +151,8 @@ def run_query(sql: str) -> dict:
         conn.set_progress_handler(None, 0)
     return {
         "columns": columns,
-        "rows": [[round(v, 2) if isinstance(v, float) else v for v in r] for r in rows[:MAX_ROWS]],
-        "truncated": len(rows) > MAX_ROWS,
+        "rows": [[round(v, 2) if isinstance(v, float) else v for v in r] for r in rows[:max_rows]],
+        "truncated": len(rows) > max_rows,
     }
 
 

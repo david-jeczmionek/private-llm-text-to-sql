@@ -98,29 +98,41 @@ def sql_system(version: str = DEFAULT_VERSION) -> str:
                              year=year, last_year=year - 1, extra_rules=RULES_V2 if version == "v2" else "")
 
 
+EMPTY_REPAIR = ("That query ran but returned no rows. If a filter value may not match how it is stored "
+                "(spelling, case, abbreviation) or a join or condition is too strict, return a corrected query. "
+                "If no rows is the right answer, return the same query. Reply with the SQL in a ```sql block.")
+
+
 def write_and_run(llm: LLMClient, question: str, history: list[dict] | None = None,
-                  max_attempts: int = MAX_SQL_ATTEMPTS, version: str = DEFAULT_VERSION) -> dict:
+                  max_attempts: int = MAX_SQL_ATTEMPTS, version: str = DEFAULT_VERSION, *,
+                  system: str | None = None, run=None, repair_empty: bool = False) -> dict:
     """Generates SQL and runs it, retrying with the database error. Never raises on bad SQL.
 
     history: earlier turns as [{"question": ..., "sql": ...}] so follow-ups ("and in 2025?") work.
+    system, run: another prompt and another database (run(sql) -> result, raising db.QueryError);
+      the default is the company database and the v1/v2 prompt.
+    repair_empty: when the final query runs but returns no rows, ask the model once more. A
+      database error cannot flag a query that runs and finds nothing, which is a common symptom of a
+      wrong filter value. The repaired query replaces the original only if it runs; the original is
+      kept in "before_repair" so both outcomes can be scored.
     """
-    convo = [{"role": "system", "content": sql_system(version)}]
+    run = run or (lambda q: db.run_query(q))
+    convo = [{"role": "system", "content": system if system is not None else sql_system(version)}]
     for turn in (history or [])[-3:]:
         convo += [{"role": "user", "content": turn["question"]},
                   {"role": "assistant", "content": f"```sql\n{turn['sql']}\n```"}]
     convo.append({"role": "user", "content": question})
 
-    attempts, result, sql = [], None, ""
+    attempts, result, sql, reply = [], None, "", None
     for _ in range(max_attempts):
         reply = llm.complete(convo, max_tokens=320)
         sql = extract_sql(reply["text"])
-        attempt = {"sql": sql, "error": None, "llm_seconds": reply["seconds"],
-                   "prompt_tokens": reply["prompt_tokens"], "completion_tokens": reply["completion_tokens"]}
+        attempt = _attempt(sql, reply)
         attempts.append(attempt)
         try:
             sql = db.validate(sql)
             attempt["sql"] = sql
-            result = db.run_query(sql)
+            result = run(sql)
             break
         except db.QueryError as e:
             attempt["error"] = str(e)
@@ -129,7 +141,25 @@ def write_and_run(llm: LLMClient, question: str, history: list[dict] | None = No
                 {"role": "user", "content": f"That query failed with this SQLite error:\n{e}\n"
                                             "Return a corrected query in a ```sql block."},
             ]
-    return {"sql": sql, "result": result, "attempts": attempts}
+    out = {"sql": sql, "result": result, "attempts": attempts}
+    if repair_empty and result is not None and _is_empty(result):
+        out["before_repair"] = {"sql": sql, "result": result}
+        convo += [{"role": "assistant", "content": reply["text"]}, {"role": "user", "content": EMPTY_REPAIR}]
+        reply = llm.complete(convo, max_tokens=320)
+        repair = _attempt(extract_sql(reply["text"]), reply)
+        try:
+            repair["sql"] = db.validate(repair["sql"])
+            new = run(repair["sql"])
+            out.update(sql=repair["sql"], result=new)
+        except db.QueryError as e:
+            repair["error"] = str(e)
+        out["repair"] = repair
+    return out
+
+
+def _attempt(sql: str, reply: dict) -> dict:
+    return {"sql": sql, "error": None, "llm_seconds": reply["seconds"],
+            "prompt_tokens": reply["prompt_tokens"], "completion_tokens": reply["completion_tokens"]}
 
 
 def explain(llm: LLMClient, question: str, sql: str, result: dict, version: str = DEFAULT_VERSION) -> dict:

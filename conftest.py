@@ -1,1 +1,1 @@
-# Lets pytest import the t2sql package from the repository root.
+# Lets pytest import the t2sql and eval packages from the repository root.

@@ -1,0 +1,135 @@
+{
+  "manual_seed": 7,
+  "manual_per_model": 20,
+  "manual_by_model": {
+    "llama-3.2-3b": {
+      "join path": 1,
+      "output shape": 2,
+      "filter/value": 1,
+      "syntax/execution error": 2,
+      "schema linking": 5,
+      "gold ambiguity": 3,
+      "nesting/set ops": 2,
+      "aggregation/grouping": 3,
+      "ordering/limit": 1
+    },
+    "qwen2.5-coder-7b": {
+      "join path": 2,
+      "syntax/execution error": 2,
+      "schema linking": 3,
+      "gold ambiguity": 6,
+      "filter/value": 1,
+      "output shape": 1,
+      "nesting/set ops": 4,
+      "aggregation/grouping": 1
+    }
+  },
+  "failures": {
+    "llama-3.2-3b": 71,
+    "qwen2.5-coder-7b": 29
+  },
+  "rule_counts": {
+    "llama-3.2-3b": {
+      "join path": 21,
+      "output shape": 5,
+      "syntax/execution error": 9,
+      "nesting/set ops": 17,
+      "schema linking": 9,
+      "other": 2,
+      "filter/value": 3,
+      "ordering/limit": 1,
+      "aggregation/grouping": 4
+    },
+    "qwen2.5-coder-7b": {
+      "join path": 6,
+      "syntax/execution error": 2,
+      "schema linking": 1,
+      "nesting/set ops": 9,
+      "aggregation/grouping": 5,
+      "filter/value": 3,
+      "output shape": 3
+    }
+  },
+  "final_counts": {
+    "llama-3.2-3b": {
+      "join path": 15,
+      "output shape": 5,
+      "filter/value": 3,
+      "syntax/execution error": 9,
+      "nesting/set ops": 15,
+      "schema linking": 12,
+      "other": 2,
+      "gold ambiguity": 3,
+      "ordering/limit": 2,
+      "aggregation/grouping": 5
+    },
+    "qwen2.5-coder-7b": {
+      "join path": 5,
+      "syntax/execution error": 2,
+      "schema linking": 3,
+      "nesting/set ops": 6,
+      "gold ambiguity": 6,
+      "filter/value": 3,
+      "output shape": 2,
+      "aggregation/grouping": 2
+    }
+  },
+  "manual_checked": 40,
+  "rule_agrees_with_manual": 21,
+  "confusions": {
+    "join path -> filter/value": 1,
+    "nesting/set ops -> schema linking": 3,
+    "schema linking -> gold ambiguity": 1,
+    "join path -> schema linking": 3,
+    "join path -> gold ambiguity": 2,
+    "join path -> aggregation/grouping": 1,
+    "filter/value -> ordering/limit": 1,
+    "aggregation/grouping -> gold ambiguity": 3,
+    "nesting/set ops -> filter/value": 1,
+    "output shape -> gold ambiguity": 1,
+    "nesting/set ops -> gold ambiguity": 1,
+    "filter/value -> gold ambiguity": 1
+  },
+  "table": {
+    "schema linking": {
+      "llama-3.2-3b": 12,
+      "qwen2.5-coder-7b": 3
+    },
+    "join path": {
+      "llama-3.2-3b": 15,
+      "qwen2.5-coder-7b": 5
+    },
+    "aggregation/grouping": {
+      "llama-3.2-3b": 5,
+      "qwen2.5-coder-7b": 2
+    },
+    "filter/value": {
+      "llama-3.2-3b": 3,
+      "qwen2.5-coder-7b": 3
+    },
+    "ordering/limit": {
+      "llama-3.2-3b": 2,
+      "qwen2.5-coder-7b": 0
+    },
+    "nesting/set ops": {
+      "llama-3.2-3b": 15,
+      "qwen2.5-coder-7b": 6
+    },
+    "syntax/execution error": {
+      "llama-3.2-3b": 9,
+      "qwen2.5-coder-7b": 2
+    },
+    "output shape": {
+      "llama-3.2-3b": 5,
+      "qwen2.5-coder-7b": 2
+    },
+    "gold ambiguity": {
+      "llama-3.2-3b": 3,
+      "qwen2.5-coder-7b": 6
+    },
+    "other": {
+      "llama-3.2-3b": 2,
+      "qwen2.5-coder-7b": 0
+    }
+  }
+}

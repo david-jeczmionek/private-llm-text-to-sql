@@ -1,0 +1,1013 @@
+{
+ "source": "Spider 1.0 dev.json (1,034 questions, 20 databases); dev_index is the position in that file",
+ "seed": 2018,
+ "per_level": 50,
+ "dev_counts": {
+  "easy": 248,
+  "medium": 446,
+  "hard": 174,
+  "extra": 166
+ },
+ "items": [
+  {
+   "dev_index": 10,
+   "db_id": "concert_singer",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 11,
+   "db_id": "concert_singer",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 20,
+   "db_id": "concert_singer",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 27,
+   "db_id": "concert_singer",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 28,
+   "db_id": "concert_singer",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 35,
+   "db_id": "concert_singer",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 36,
+   "db_id": "concert_singer",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 38,
+   "db_id": "concert_singer",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 46,
+   "db_id": "pets_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 53,
+   "db_id": "pets_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 56,
+   "db_id": "pets_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 57,
+   "db_id": "pets_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 64,
+   "db_id": "pets_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 66,
+   "db_id": "pets_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 69,
+   "db_id": "pets_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 71,
+   "db_id": "pets_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 85,
+   "db_id": "pets_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 87,
+   "db_id": "car_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 91,
+   "db_id": "car_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 96,
+   "db_id": "car_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 104,
+   "db_id": "car_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 110,
+   "db_id": "car_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 123,
+   "db_id": "car_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 130,
+   "db_id": "car_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 135,
+   "db_id": "car_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 142,
+   "db_id": "car_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 145,
+   "db_id": "car_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 151,
+   "db_id": "car_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 156,
+   "db_id": "car_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 157,
+   "db_id": "car_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 167,
+   "db_id": "car_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 172,
+   "db_id": "car_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 175,
+   "db_id": "car_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 176,
+   "db_id": "car_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 187,
+   "db_id": "flight_2",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 189,
+   "db_id": "flight_2",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 197,
+   "db_id": "flight_2",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 199,
+   "db_id": "flight_2",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 201,
+   "db_id": "flight_2",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 212,
+   "db_id": "flight_2",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 221,
+   "db_id": "flight_2",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 222,
+   "db_id": "flight_2",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 228,
+   "db_id": "flight_2",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 229,
+   "db_id": "flight_2",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 231,
+   "db_id": "flight_2",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 236,
+   "db_id": "flight_2",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 237,
+   "db_id": "flight_2",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 238,
+   "db_id": "flight_2",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 248,
+   "db_id": "flight_2",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 250,
+   "db_id": "flight_2",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 252,
+   "db_id": "flight_2",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 255,
+   "db_id": "flight_2",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 258,
+   "db_id": "flight_2",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 267,
+   "db_id": "employee_hire_evaluation",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 279,
+   "db_id": "employee_hire_evaluation",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 281,
+   "db_id": "employee_hire_evaluation",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 285,
+   "db_id": "employee_hire_evaluation",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 288,
+   "db_id": "employee_hire_evaluation",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 290,
+   "db_id": "employee_hire_evaluation",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 295,
+   "db_id": "employee_hire_evaluation",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 304,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 307,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 312,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 320,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 323,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 331,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 332,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 333,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 334,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 343,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 349,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 368,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 372,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 374,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 376,
+   "db_id": "cre_Doc_Template_Mgt",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 381,
+   "db_id": "course_teach",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 389,
+   "db_id": "course_teach",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 392,
+   "db_id": "course_teach",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 399,
+   "db_id": "course_teach",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 401,
+   "db_id": "course_teach",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 403,
+   "db_id": "course_teach",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 412,
+   "db_id": "museum_visit",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 415,
+   "db_id": "museum_visit",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 418,
+   "db_id": "museum_visit",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 425,
+   "db_id": "museum_visit",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 438,
+   "db_id": "wta_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 439,
+   "db_id": "wta_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 446,
+   "db_id": "wta_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 447,
+   "db_id": "wta_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 448,
+   "db_id": "wta_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 449,
+   "db_id": "wta_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 459,
+   "db_id": "wta_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 460,
+   "db_id": "wta_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 464,
+   "db_id": "wta_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 466,
+   "db_id": "wta_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 477,
+   "db_id": "wta_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 479,
+   "db_id": "wta_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 487,
+   "db_id": "wta_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 488,
+   "db_id": "wta_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 502,
+   "db_id": "battle_death",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 510,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 514,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 515,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 525,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 537,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 540,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 544,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 546,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 549,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 561,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 568,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 571,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 572,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 576,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 577,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 581,
+   "db_id": "student_transcripts_tracking",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 596,
+   "db_id": "tvshow",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 600,
+   "db_id": "tvshow",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 601,
+   "db_id": "tvshow",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 612,
+   "db_id": "tvshow",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 613,
+   "db_id": "tvshow",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 616,
+   "db_id": "tvshow",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 619,
+   "db_id": "tvshow",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 620,
+   "db_id": "tvshow",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 636,
+   "db_id": "tvshow",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 641,
+   "db_id": "tvshow",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 645,
+   "db_id": "tvshow",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 648,
+   "db_id": "poker_player",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 660,
+   "db_id": "poker_player",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 675,
+   "db_id": "poker_player",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 678,
+   "db_id": "poker_player",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 695,
+   "db_id": "voter_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 696,
+   "db_id": "voter_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 697,
+   "db_id": "voter_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 713,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 724,
+   "db_id": "world_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 728,
+   "db_id": "world_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 735,
+   "db_id": "world_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 744,
+   "db_id": "world_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 747,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 751,
+   "db_id": "world_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 752,
+   "db_id": "world_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 754,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 756,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 759,
+   "db_id": "world_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 761,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 762,
+   "db_id": "world_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 765,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 766,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 770,
+   "db_id": "world_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 773,
+   "db_id": "world_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 776,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 777,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 785,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 790,
+   "db_id": "world_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 792,
+   "db_id": "world_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 794,
+   "db_id": "world_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 798,
+   "db_id": "world_1",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 832,
+   "db_id": "orchestra",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 835,
+   "db_id": "orchestra",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 841,
+   "db_id": "orchestra",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 849,
+   "db_id": "orchestra",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 856,
+   "db_id": "orchestra",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 857,
+   "db_id": "orchestra",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 858,
+   "db_id": "orchestra",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 863,
+   "db_id": "network_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 871,
+   "db_id": "network_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 873,
+   "db_id": "network_1",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 879,
+   "db_id": "network_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 886,
+   "db_id": "network_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 887,
+   "db_id": "network_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 896,
+   "db_id": "network_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 897,
+   "db_id": "network_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 907,
+   "db_id": "network_1",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 914,
+   "db_id": "network_1",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 919,
+   "db_id": "dog_kennels",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 921,
+   "db_id": "dog_kennels",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 923,
+   "db_id": "dog_kennels",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 927,
+   "db_id": "dog_kennels",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 930,
+   "db_id": "dog_kennels",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 933,
+   "db_id": "dog_kennels",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 935,
+   "db_id": "dog_kennels",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 936,
+   "db_id": "dog_kennels",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 945,
+   "db_id": "dog_kennels",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 952,
+   "db_id": "dog_kennels",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 960,
+   "db_id": "dog_kennels",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 968,
+   "db_id": "dog_kennels",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 970,
+   "db_id": "dog_kennels",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 974,
+   "db_id": "dog_kennels",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 978,
+   "db_id": "dog_kennels",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 980,
+   "db_id": "dog_kennels",
+   "hardness": "extra"
+  },
+  {
+   "dev_index": 984,
+   "db_id": "dog_kennels",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 986,
+   "db_id": "dog_kennels",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 989,
+   "db_id": "dog_kennels",
+   "hardness": "easy"
+  },
+  {
+   "dev_index": 991,
+   "db_id": "dog_kennels",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 1016,
+   "db_id": "singer",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 1019,
+   "db_id": "singer",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 1020,
+   "db_id": "singer",
+   "hardness": "medium"
+  },
+  {
+   "dev_index": 1029,
+   "db_id": "singer",
+   "hardness": "hard"
+  },
+  {
+   "dev_index": 1030,
+   "db_id": "real_estate_properties",
+   "hardness": "easy"
+  }
+ ]
+}

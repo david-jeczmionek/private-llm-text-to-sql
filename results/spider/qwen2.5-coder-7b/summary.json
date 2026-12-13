@@ -1,0 +1,582 @@
+{
+  "model": "Qwen2.5-Coder 7B Instruct (Q4_K_M)",
+  "hardware": "Apple M3 Pro, llama.cpp in Docker, 4 CPU threads",
+  "date": "2026-12-13",
+  "server": {
+    "model_path": "/models/qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+    "n_ctx": 8192,
+    "build": "b13209-a48159cd9"
+  },
+  "wall_seconds": 3494,
+  "repair_round": true,
+  "n_questions": 200,
+  "accuracy": {
+    "first/repo": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "hard": {
+          "k": 40,
+          "n": 50,
+          "pct": 80.0,
+          "ci95": [
+            67.0,
+            88.8
+          ]
+        },
+        "extra": {
+          "k": 26,
+          "n": 50,
+          "pct": 52.0,
+          "ci95": [
+            38.5,
+            65.2
+          ]
+        }
+      },
+      "subset": {
+        "k": 164,
+        "n": 200,
+        "pct": 82.0,
+        "ci95": [
+          76.1,
+          86.7
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 87.6,
+        "se": 1.6,
+        "ci95": [
+          84.5,
+          90.6
+        ]
+      }
+    },
+    "first/strict": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 48,
+          "n": 50,
+          "pct": 96.0,
+          "ci95": [
+            86.5,
+            98.9
+          ]
+        },
+        "hard": {
+          "k": 40,
+          "n": 50,
+          "pct": 80.0,
+          "ci95": [
+            67.0,
+            88.8
+          ]
+        },
+        "extra": {
+          "k": 25,
+          "n": 50,
+          "pct": 50.0,
+          "ci95": [
+            36.6,
+            63.4
+          ]
+        }
+      },
+      "subset": {
+        "k": 162,
+        "n": 200,
+        "pct": 81.0,
+        "ci95": [
+          75.0,
+          85.8
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 86.4,
+        "se": 1.7,
+        "ci95": [
+          83.0,
+          89.8
+        ]
+      }
+    },
+    "first/official": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "hard": {
+          "k": 40,
+          "n": 50,
+          "pct": 80.0,
+          "ci95": [
+            67.0,
+            88.8
+          ]
+        },
+        "extra": {
+          "k": 25,
+          "n": 50,
+          "pct": 50.0,
+          "ci95": [
+            36.6,
+            63.4
+          ]
+        }
+      },
+      "subset": {
+        "k": 163,
+        "n": 200,
+        "pct": 81.5,
+        "ci95": [
+          75.5,
+          86.3
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 87.3,
+        "se": 1.6,
+        "ci95": [
+          84.2,
+          90.3
+        ]
+      }
+    },
+    "retry/repo": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 50,
+          "n": 50,
+          "pct": 100.0,
+          "ci95": [
+            92.9,
+            100.0
+          ]
+        },
+        "hard": {
+          "k": 42,
+          "n": 50,
+          "pct": 84.0,
+          "ci95": [
+            71.5,
+            91.7
+          ]
+        },
+        "extra": {
+          "k": 33,
+          "n": 50,
+          "pct": 66.0,
+          "ci95": [
+            52.2,
+            77.6
+          ]
+        }
+      },
+      "subset": {
+        "k": 174,
+        "n": 200,
+        "pct": 87.0,
+        "ci95": [
+          81.6,
+          91.0
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 91.4,
+        "se": 1.2,
+        "ci95": [
+          88.9,
+          93.8
+        ]
+      }
+    },
+    "retry/strict": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "hard": {
+          "k": 41,
+          "n": 50,
+          "pct": 82.0,
+          "ci95": [
+            69.2,
+            90.2
+          ]
+        },
+        "extra": {
+          "k": 29,
+          "n": 50,
+          "pct": 58.0,
+          "ci95": [
+            44.2,
+            70.6
+          ]
+        }
+      },
+      "subset": {
+        "k": 168,
+        "n": 200,
+        "pct": 84.0,
+        "ci95": [
+          78.3,
+          88.4
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 88.9,
+        "se": 1.5,
+        "ci95": [
+          85.9,
+          91.9
+        ]
+      }
+    },
+    "retry/official": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 50,
+          "n": 50,
+          "pct": 100.0,
+          "ci95": [
+            92.9,
+            100.0
+          ]
+        },
+        "hard": {
+          "k": 41,
+          "n": 50,
+          "pct": 82.0,
+          "ci95": [
+            69.2,
+            90.2
+          ]
+        },
+        "extra": {
+          "k": 31,
+          "n": 50,
+          "pct": 62.0,
+          "ci95": [
+            48.2,
+            74.1
+          ]
+        }
+      },
+      "subset": {
+        "k": 171,
+        "n": 200,
+        "pct": 85.5,
+        "ci95": [
+          80.0,
+          89.7
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 90.4,
+        "se": 1.3,
+        "ci95": [
+          87.9,
+          92.9
+        ]
+      }
+    },
+    "repair/repo": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 50,
+          "n": 50,
+          "pct": 100.0,
+          "ci95": [
+            92.9,
+            100.0
+          ]
+        },
+        "hard": {
+          "k": 42,
+          "n": 50,
+          "pct": 84.0,
+          "ci95": [
+            71.5,
+            91.7
+          ]
+        },
+        "extra": {
+          "k": 33,
+          "n": 50,
+          "pct": 66.0,
+          "ci95": [
+            52.2,
+            77.6
+          ]
+        }
+      },
+      "subset": {
+        "k": 174,
+        "n": 200,
+        "pct": 87.0,
+        "ci95": [
+          81.6,
+          91.0
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 91.4,
+        "se": 1.2,
+        "ci95": [
+          88.9,
+          93.8
+        ]
+      }
+    },
+    "repair/strict": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "hard": {
+          "k": 41,
+          "n": 50,
+          "pct": 82.0,
+          "ci95": [
+            69.2,
+            90.2
+          ]
+        },
+        "extra": {
+          "k": 29,
+          "n": 50,
+          "pct": 58.0,
+          "ci95": [
+            44.2,
+            70.6
+          ]
+        }
+      },
+      "subset": {
+        "k": 168,
+        "n": 200,
+        "pct": 84.0,
+        "ci95": [
+          78.3,
+          88.4
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 88.9,
+        "se": 1.5,
+        "ci95": [
+          85.9,
+          91.9
+        ]
+      }
+    },
+    "repair/official": {
+      "by_hardness": {
+        "easy": {
+          "k": 49,
+          "n": 50,
+          "pct": 98.0,
+          "ci95": [
+            89.5,
+            99.6
+          ]
+        },
+        "medium": {
+          "k": 50,
+          "n": 50,
+          "pct": 100.0,
+          "ci95": [
+            92.9,
+            100.0
+          ]
+        },
+        "hard": {
+          "k": 41,
+          "n": 50,
+          "pct": 82.0,
+          "ci95": [
+            69.2,
+            90.2
+          ]
+        },
+        "extra": {
+          "k": 31,
+          "n": 50,
+          "pct": 62.0,
+          "ci95": [
+            48.2,
+            74.1
+          ]
+        }
+      },
+      "subset": {
+        "k": 171,
+        "n": 200,
+        "pct": 85.5,
+        "ci95": [
+          80.0,
+          89.7
+        ]
+      },
+      "dev_weighted": {
+        "estimate": 90.4,
+        "se": 1.3,
+        "ci95": [
+          87.9,
+          92.9
+        ]
+      }
+    }
+  },
+  "executable": {
+    "first": 93.5,
+    "retry": 99.0,
+    "repair": 99.0
+  },
+  "self_correction": {
+    "repo": {
+      "fixed": 10,
+      "broken": 0
+    },
+    "strict": {
+      "fixed": 6,
+      "broken": 0
+    },
+    "official": {
+      "fixed": 8,
+      "broken": 0
+    }
+  },
+  "needed_retry": 13,
+  "empty_repair": {
+    "triggered": 14,
+    "gold_also_empty": 10,
+    "repaired_query_ran": 14,
+    "still_empty_after": 14,
+    "repo": {
+      "fixed": 0,
+      "broken": 0
+    },
+    "strict": {
+      "fixed": 0,
+      "broken": 0
+    },
+    "official": {
+      "fixed": 0,
+      "broken": 0
+    }
+  },
+  "latency": {
+    "sql_seconds_median": 10.3,
+    "sql_seconds_p90": 37.7,
+    "sql_seconds_mean": 17.4,
+    "by_hardness_median": {
+      "easy": 5.5,
+      "medium": 7.0,
+      "hard": 8.7,
+      "extra": 15.1
+    },
+    "llm_calls_mean": 1.15,
+    "completion_tokens_mean": 44.6
+  },
+  "disagreement_final": {
+    "repo_only: extra columns": 3
+  }
+}

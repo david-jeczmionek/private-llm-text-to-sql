@@ -1,0 +1,49 @@
+{
+  "stage": "repair",
+  "official_cli": {
+    "count": {
+      "easy": 50.0,
+      "medium": 50.0,
+      "hard": 50.0,
+      "extra": 50.0,
+      "all": 200.0
+    },
+    "execution": {
+      "easy": 0.98,
+      "medium": 1.0,
+      "hard": 0.82,
+      "extra": 0.62,
+      "all": 0.855
+    },
+    "exact": {
+      "easy": 0.76,
+      "medium": 0.56,
+      "hard": 0.48,
+      "extra": 0.22,
+      "all": 0.505
+    }
+  },
+  "cli_exec_correct": {
+    "easy": 49,
+    "medium": 50,
+    "hard": 41,
+    "extra": 31,
+    "all": 171
+  },
+  "run_spider_official_correct": {
+    "easy": 49,
+    "medium": 50,
+    "hard": 41,
+    "extra": 31,
+    "all": 171
+  },
+  "difference": {
+    "easy": 0,
+    "medium": 0,
+    "hard": 0,
+    "extra": 0,
+    "all": 0
+  },
+  "predictions_replaced_timeout_or_empty": 0,
+  "predictions_containing_word_value": 0
+}
