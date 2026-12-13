@@ -1,0 +1,139 @@
+"""Read-only SQLite access for "ask the database" mode.
+
+Defence in depth for LLM-written SQL:
+  1. the file is opened read-only and immutable (mode=ro&immutable=1), with PRAGMA query_only;
+  2. an authorizer lets the engine read and run functions, and nothing else
+     (no writes, ATTACH, PRAGMA, schema changes, ...);
+  3. only a single SELECT/WITH statement is accepted;
+  4. a progress handler aborts queries after a time budget and results are capped.
+"""
+import os
+import re
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+from . import seed
+
+DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "company.db"))
+MAX_ROWS = 200
+TIMEOUT_S = 5.0
+
+_ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
+_local = threading.local()
+_schema_cache: list[dict] | None = None
+_date_range: tuple[str, str] = ("", "")
+
+
+class QueryError(Exception):
+    pass
+
+
+def _authorizer(action, *_):
+    return sqlite3.SQLITE_OK if action in _ALLOWED else sqlite3.SQLITE_DENY
+
+
+def ensure_db() -> str:
+    """Builds the demo database on first use."""
+    if not os.path.exists(DB_PATH):
+        seed.build(Path(DB_PATH), seed.END)
+    return DB_PATH
+
+
+def _open() -> sqlite3.Connection:
+    ensure_db()
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro&immutable=1", uri=True)
+    conn.execute("PRAGMA query_only = ON")
+    return conn
+
+
+def _query_conn() -> sqlite3.Connection:
+    """One locked-down connection per worker thread."""
+    conn = getattr(_local, "conn", None)
+    if conn is None:
+        conn = _open()
+        conn.set_authorizer(_authorizer)
+        _local.conn = conn
+    return conn
+
+
+def schema() -> list[dict]:
+    """Tables and views with their real columns and types, plus business-rule docs. Cached."""
+    global _schema_cache, _date_range
+    if _schema_cache is None:
+        docs = seed.docs()
+        conn = _open()
+        try:
+            objects = conn.execute(
+                "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') "
+                "AND name NOT LIKE 'sqlite_%' ORDER BY type = 'table', name").fetchall()
+            result = []
+            for name, kind in objects:
+                doc, col_docs = docs.get(name, ("", {}))
+                cols = [{"name": c[1], "type": c[2] or "", "comment": col_docs.get(c[1], "")}
+                        for c in conn.execute(f"PRAGMA table_info({name})")]
+                result.append({"name": name, "kind": kind, "comment": doc, "columns": cols})
+            first, last = conn.execute("SELECT min(order_date), max(order_date) FROM orders").fetchone()
+        finally:
+            conn.close()
+        _schema_cache, _date_range = result, (first, last)
+    return _schema_cache
+
+
+def date_range() -> tuple[str, str]:
+    schema()
+    return _date_range
+
+
+def schema_prompt() -> str:
+    """Compact rendering for the LLM. The view only lists column names: it is self-explanatory."""
+    out = []
+    for t in schema():
+        out.append(f"{t['kind'].upper()} {t['name']}" + (f" -- {t['comment']}" if t["comment"] else ""))
+        if t["kind"] == "view":
+            out.append("  " + ", ".join(c["name"] for c in t["columns"]))
+        else:
+            for c in t["columns"]:
+                out.append(f"  {c['name']} {c['type']}" + (f" -- {c['comment']}" if c["comment"] else ""))
+        out.append("")
+    return "\n".join(out)
+
+
+def validate(sql: str) -> str:
+    sql = sql.strip().rstrip(";").strip()
+    if not sql:
+        raise QueryError("The model did not return a SQL query.")
+    if ";" in _strip_literals(sql):
+        raise QueryError("Only a single SQL statement is allowed.")
+    if not re.match(r"(?is)^\s*(select|with)\b", sql):
+        raise QueryError("Only SELECT queries are allowed.")
+    return sql
+
+
+def run_query(sql: str) -> dict:
+    conn = _query_conn()
+    deadline = time.monotonic() + TIMEOUT_S
+    conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
+    try:
+        cur = conn.execute(sql)
+        columns = [d[0] for d in cur.description or []]
+        rows = cur.fetchmany(MAX_ROWS + 1)
+    except sqlite3.Error as e:
+        msg = str(e)
+        if msg == "interrupted":
+            msg = f"query took longer than {TIMEOUT_S:.0f} s and was stopped"
+        elif "not authorized" in msg:
+            msg = "not authorized: this connection can only read data"
+        raise QueryError(msg) from e
+    finally:
+        conn.set_progress_handler(None, 0)
+    return {
+        "columns": columns,
+        "rows": [[round(v, 2) if isinstance(v, float) else v for v in r] for r in rows[:MAX_ROWS]],
+        "truncated": len(rows) > MAX_ROWS,
+    }
+
+
+def _strip_literals(sql: str) -> str:
+    return re.sub(r"'(?:[^']|'')*'", "''", sql)

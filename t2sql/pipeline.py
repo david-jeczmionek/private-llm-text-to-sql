@@ -1,0 +1,256 @@
+"""Question -> SQL -> read-only result -> one-sentence answer.
+
+1. The model writes SQLite from the live schema (with business rules in the column comments).
+2. The query is validated and run on a locked-down read-only connection.
+3. A database error is fed back to the model, which gets up to MAX_SQL_ATTEMPTS tries.
+4. The model explains the result. Totals, minimum and maximum are computed in code and given to
+   it, and any number in its sentence that is not in the result is flagged.
+
+Prompts are short and stable: on a CPU every prompt token costs time, and an identical prefix
+(system prompt + schema) is cached by llama.cpp between questions.
+"""
+import csv
+import io
+import re
+import time
+
+from . import db
+from .llm import LLMClient
+
+COMPANY = "Trailhead Outfitters"
+MAX_SQL_ATTEMPTS = 3
+
+SQL_SYSTEM = """You write SQLite queries for {company}, a fictional outdoor-gear wholesaler.
+Data covers {first} to {last}. This year is {year}; last year is {last_year}.
+
+{schema}
+Rules:
+- Write one read-only SELECT (or WITH ... SELECT) using only the tables and columns above.
+- Use sales_lines for revenue, margin, product, category, customer, region and account manager questions.
+  It already has customer_name, country, region, account_manager, product_name and category: no joins needed.
+- Keep queries short and without comments.
+- Dates are TEXT 'YYYY-MM-DD'. Year: strftime('%Y', order_date) = '{year}'. Month: strftime('%Y-%m', order_date).
+  SQLite has no DATE_TRUNC, EXTRACT, YEAR() or ILIKE.
+- Compute every number the answer needs (totals, percentages, growth) in SQL.
+  Percentage = 100.0 * part / whole. Margin % = 100.0 * SUM(gross_margin) / SUM(revenue).
+- Round money with ROUND(x, 2) and give result columns readable names.
+- Rankings: ORDER BY ... DESC LIMIT 10 unless the question says otherwise.
+{extra_rules}- Reply with only the SQL in a ```sql block.
+
+Examples:
+Q: Revenue by year with growth % vs the previous year
+```sql
+SELECT strftime('%Y', order_date) AS year, ROUND(SUM(revenue), 2) AS revenue_eur,
+  ROUND(100.0 * (SUM(revenue) - LAG(SUM(revenue)) OVER (ORDER BY strftime('%Y', order_date)))
+    / LAG(SUM(revenue)) OVER (ORDER BY strftime('%Y', order_date)), 1) AS growth_pct
+FROM sales_lines GROUP BY year ORDER BY year;
+```
+Q: Top 3 countries by revenue last year
+```sql
+SELECT country, ROUND(SUM(revenue), 2) AS revenue_eur
+FROM sales_lines WHERE strftime('%Y', order_date) = '{last_year}'
+GROUP BY country ORDER BY revenue_eur DESC LIMIT 3;
+```
+Q: Gross margin % by product category this year
+```sql
+SELECT category, ROUND(100.0 * SUM(gross_margin) / SUM(revenue), 1) AS gross_margin_pct
+FROM sales_lines WHERE strftime('%Y', order_date) = '{year}'
+GROUP BY category ORDER BY gross_margin_pct DESC;
+```
+Q: Average satisfaction by ticket category
+```sql
+SELECT category, ROUND(AVG(csat_score), 2) AS avg_csat, COUNT(*) AS tickets
+FROM support_tickets WHERE csat_score IS NOT NULL
+GROUP BY category ORDER BY avg_csat DESC;
+```"""
+
+ANSWER_SYSTEM = """You are a data analyst at {company}. The user already sees the full result table.
+Write ONE to THREE sentences that directly answer the question. No bullet lists, no headings.
+- NEVER calculate anything yourself: no sums, totals, differences, averages or percentages.
+  Only quote numbers that appear in the result or in the computed facts.
+- Do not compare with other years, earlier answers or anything else that is not in the result.
+- Write money as EUR with thousands separators, e.g. EUR 1,234,567.
+- If the result is empty, say no matching data was found."""
+
+# Added after the error analysis of the v1 run (see README): each rule targets one failure class.
+RULES_V2 = """- sales_lines has one row per order LINE and only sold orders (no cancelled or returned ones).
+  Count orders, order statuses, channels per order and shipping times from the orders table;
+  count customers from customers. In sales_lines count orders with COUNT(DISTINCT order_id).
+- Durations: julianday(end) - julianday(start) gives days; multiply by 24 for hours. Never subtract date strings.
+- Date ranges: order_date BETWEEN 'YYYY-MM-DD' AND 'YYYY-MM-DD'. Quarter: (CAST(strftime('%m', order_date) AS INTEGER) + 2) / 3.
+- Only filter by a year or period when the question names one.
+"""
+
+ANSWER_SYSTEM_V2 = ANSWER_SYSTEM.replace("\n- If the result is empty, say no matching data was found.", "")
+NO_DATA = "No matching data was found."
+VERSIONS = ("v1", "v2")
+DEFAULT_VERSION = "v2"
+
+# Columns whose total is meaningful (money, counts); summing a percentage or an average is not.
+_ADDITIVE = re.compile(r"revenue|margin_eur|cost|eur$|count|orders|tickets|quantity|units|customers", re.I)
+
+
+def sql_system(version: str = DEFAULT_VERSION) -> str:
+    """v1: the prompt as deployed in the original demo. v2: v1 plus RULES_V2."""
+    first, last = db.date_range()
+    year = int(last[:4])
+    return SQL_SYSTEM.format(company=COMPANY, first=first, last=last, schema=db.schema_prompt(),
+                             year=year, last_year=year - 1, extra_rules=RULES_V2 if version == "v2" else "")
+
+
+def write_and_run(llm: LLMClient, question: str, history: list[dict] | None = None,
+                  max_attempts: int = MAX_SQL_ATTEMPTS, version: str = DEFAULT_VERSION) -> dict:
+    """Generates SQL and runs it, retrying with the database error. Never raises on bad SQL.
+
+    history: earlier turns as [{"question": ..., "sql": ...}] so follow-ups ("and in 2025?") work.
+    """
+    convo = [{"role": "system", "content": sql_system(version)}]
+    for turn in (history or [])[-3:]:
+        convo += [{"role": "user", "content": turn["question"]},
+                  {"role": "assistant", "content": f"```sql\n{turn['sql']}\n```"}]
+    convo.append({"role": "user", "content": question})
+
+    attempts, result, sql = [], None, ""
+    for _ in range(max_attempts):
+        reply = llm.complete(convo, max_tokens=320)
+        sql = extract_sql(reply["text"])
+        attempt = {"sql": sql, "error": None, "llm_seconds": reply["seconds"],
+                   "prompt_tokens": reply["prompt_tokens"], "completion_tokens": reply["completion_tokens"]}
+        attempts.append(attempt)
+        try:
+            sql = db.validate(sql)
+            attempt["sql"] = sql
+            result = db.run_query(sql)
+            break
+        except db.QueryError as e:
+            attempt["error"] = str(e)
+            convo += [
+                {"role": "assistant", "content": reply["text"]},
+                {"role": "user", "content": f"That query failed with this SQLite error:\n{e}\n"
+                                            "Return a corrected query in a ```sql block."},
+            ]
+    return {"sql": sql, "result": result, "attempts": attempts}
+
+
+def explain(llm: LLMClient, question: str, sql: str, result: dict, version: str = DEFAULT_VERSION) -> dict:
+    """One to three sentences about the result, plus the numbers in them that could not be traced.
+
+    v2: an empty (or all-NULL) result is answered in code, without the model, and a one-row result
+    is shown as "column: value" lines. In v1 the 3B model often read a one-row table such as
+    "num_orders / 2598" as empty and replied that no data was found.
+    """
+    if version == "v2" and _is_empty(result):
+        return {"answer": NO_DATA, "llm_seconds": 0.0, "unverified": []}
+    facts = computed_facts(result, sql)
+    one_row = version == "v2" and len(result["rows"]) == 1
+    table = (_as_lines(result) if one_row else _as_csv(result, limit=40))
+    system = ANSWER_SYSTEM_V2 if version == "v2" else ANSWER_SYSTEM
+    reply = llm.complete([
+        {"role": "system", "content": system.format(company=COMPANY)},
+        {"role": "user", "content": f"Question: {question}\n\n"
+                                    f"Result ({len(result['rows'])} rows{', truncated' if result['truncated'] else ''}):\n"
+                                    f"{table}"
+                                    + (f"\nComputed facts:\n{facts}" if facts else "")},
+    ], max_tokens=160)
+    return {"answer": reply["text"].strip(), "llm_seconds": reply["seconds"],
+            "unverified": unverified_numbers(reply["text"], result, facts, question)}
+
+
+def ask(llm: LLMClient, question: str, history: list[dict] | None = None,
+        version: str = DEFAULT_VERSION) -> dict:
+    started = time.monotonic()
+    out = write_and_run(llm, question, history, version=version)
+    if out["result"] is None:
+        out.update(answer="I couldn't write a working query for that. Try rephrasing the question.",
+                   unverified=[])
+    else:
+        out.update(explain(llm, question, out["sql"], out["result"], version))
+    out["total_seconds"] = round(time.monotonic() - started, 1)
+    return out
+
+
+def computed_facts(result: dict, sql: str = "") -> str:
+    """Totals, minimum and maximum worked out in code, so the model never has to do arithmetic.
+    No sums for top-N queries: a sum over a LIMITed subset reads like an overall total."""
+    rows, cols = result["rows"], result["columns"]
+    subset = result["truncated"] or re.search(r"\bLIMIT\b", sql, re.I) is not None
+    if len(rows) < 2:
+        return ""
+    facts = []
+    label = 0 if rows and not isinstance(rows[0][0], (int, float)) else None
+    for ci, col in enumerate(cols):
+        values = [(r[ci], r) for r in rows if isinstance(r[ci], (int, float)) and not isinstance(r[ci], bool)]
+        if ci == label or len(values) < 2:
+            continue
+        if _ADDITIVE.search(col) and not subset:
+            facts.append(f"- sum of {col} over the {len(rows)} rows shown (not an overall total): "
+                         f"{round(sum(v for v, _ in values), 2):,}")
+        hi = max(values, key=lambda x: x[0])
+        lo = min(values, key=lambda x: x[0])
+        name = (lambda r: f" ({r[label]})") if label is not None else (lambda r: "")
+        facts.append(f"- highest {col}: {hi[0]:,}{name(hi[1])}; lowest {col}: {lo[0]:,}{name(lo[1])}")
+    return "\n".join(facts)
+
+
+_NUMBER = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?")
+_SCALED = re.compile(r"(?<![\w.])(-?\d[\d,]*(?:\.\d+)?)\s*(million|mn|billion|bn|thousand|k)\b", re.I)
+_SCALE = {"million": 1e6, "mn": 1e6, "billion": 1e9, "bn": 1e9, "thousand": 1e3, "k": 1e3}
+
+
+def unverified_numbers(answer: str, result: dict, facts: str, question: str) -> list[str]:
+    """Figures in the model's sentence that appear neither in the query result nor in the computed facts."""
+    known: list[float] = []
+    for row in result["rows"]:
+        for v in row:
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                # also accept fractions written as percent, and "fell by 1.4 %" for -1.43
+                known += [float(v), float(v) * 100, abs(float(v)), abs(float(v)) * 100]
+            elif isinstance(v, str):
+                known += [_to_float(n) for n in _NUMBER.findall(v)]
+    known += [_to_float(n) for n in _NUMBER.findall(facts + " " + question)]
+    flagged = []
+    for raw, unit in _SCALED.findall(answer):  # "EUR 9.2 million" matches 9,225,600.55
+        value, scale = _to_float(raw), _SCALE[unit.lower()]
+        decimals = len(raw.split(".")[1]) if "." in raw else 0
+        if value is not None and not any(k is not None and abs(round(k / scale, decimals) - value) < 10 ** -decimals
+                                         for k in known):
+            flagged.append(f"{raw} {unit}")
+    answer = _SCALED.sub(" ", answer)
+    for raw in _NUMBER.findall(answer):
+        value = _to_float(raw)
+        if value is None or (value.is_integer() and (abs(value) <= 12 or 1990 <= value <= 2100)):
+            continue  # counts like "top 5", months and years
+        decimals = len(raw.split(".")[1]) if "." in raw else 0
+        if not any(k is not None and abs(round(k, decimals) - value) < 10 ** -decimals for k in known):
+            flagged.append(raw)
+    return flagged
+
+
+def _to_float(text: str) -> float | None:
+    try:
+        return float(text.replace(",", ""))
+    except ValueError:
+        return None
+
+
+def extract_sql(text: str) -> str:
+    m = re.search(r"```(?:sql|sqlite)?\s*(.*?)(?:```|$)", text, re.S | re.I)
+    return (m.group(1) if m else text).strip()
+
+
+def _is_empty(result: dict) -> bool:
+    return not result["rows"] or all(v is None for row in result["rows"] for v in row)
+
+
+def _as_lines(result: dict) -> str:
+    return "\n".join(f"{c}: {v}" for c, v in zip(result["columns"], result["rows"][0])) + "\n"
+
+
+def _as_csv(result: dict, limit: int) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(result["columns"])
+    w.writerows(result["rows"][:limit])
+    if len(result["rows"]) > limit:
+        buf.write(f"... ({len(result['rows']) - limit} more rows not shown)\n")
+    return buf.getvalue()

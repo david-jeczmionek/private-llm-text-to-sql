@@ -1,0 +1,77 @@
+"""Pipeline logic with a scripted stand-in for the model (no LLM server needed)."""
+from t2sql import pipeline
+
+
+class ScriptedLLM:
+    def __init__(self, replies):
+        self.replies, self.calls = list(replies), []
+
+    def complete(self, messages, max_tokens=320, temperature=0.0):
+        self.calls.append(messages)
+        return {"text": self.replies.pop(0), "prompt_tokens": 0, "completion_tokens": 0, "seconds": 0.0}
+
+
+def test_database_error_is_fed_back_and_fixed():
+    llm = ScriptedLLM(["```sql\nSELECT COUNT(*) FROM customer\n```",
+                       "```sql\nSELECT COUNT(*) FROM customers\n```"])
+    out = pipeline.write_and_run(llm, "How many customers?")
+    assert out["result"]["rows"] == [[260]]
+    assert len(out["attempts"]) == 2 and "no such table" in out["attempts"][0]["error"]
+    assert "no such table" in llm.calls[1][-1]["content"]
+
+
+def test_gives_up_after_max_attempts():
+    llm = ScriptedLLM(["DELETE FROM customers"] * pipeline.MAX_SQL_ATTEMPTS)
+    out = pipeline.write_and_run(llm, "Delete everything")
+    assert out["result"] is None and len(out["attempts"]) == pipeline.MAX_SQL_ATTEMPTS
+
+
+def test_history_is_replayed_for_follow_ups():
+    llm = ScriptedLLM(["```sql\nSELECT 1\n```"])
+    pipeline.write_and_run(llm, "And in 2025?", history=[{"question": "Revenue 2026", "sql": "SELECT 2"}])
+    roles = [m["role"] for m in llm.calls[0]]
+    assert roles == ["system", "user", "assistant", "user"]
+
+
+def test_extract_sql():
+    assert pipeline.extract_sql("Here:\n```sql\nSELECT 1;\n```\nDone") == "SELECT 1;"
+    assert pipeline.extract_sql("SELECT 2") == "SELECT 2"
+
+
+def test_unverified_numbers_flags_invented_figures():
+    result = {"columns": ["revenue"], "rows": [[9225600.55]], "truncated": False}
+    assert pipeline.unverified_numbers("Revenue was EUR 9.2 million.", result, "", "") == []
+    assert pipeline.unverified_numbers("Revenue was EUR 9,225,600.55.", result, "", "") == []
+    assert pipeline.unverified_numbers("Revenue was EUR 8.1 million.", result, "", "") == ["8.1 million"]
+
+
+def test_no_sum_for_top_n():
+    result = {"columns": ["product", "revenue_eur"], "rows": [["A", 3.0], ["B", 2.0]], "truncated": False}
+    assert "sum of" not in pipeline.computed_facts(result, "SELECT ... LIMIT 2")
+    assert "sum of revenue_eur" in pipeline.computed_facts(result, "SELECT ...")
+
+
+def test_v2_answers_empty_results_without_the_model():
+    llm = ScriptedLLM([])
+    for rows in ([], [[None]]):
+        out = pipeline.explain(llm, "q", "SELECT ...", {"columns": ["x"], "rows": rows, "truncated": False})
+        assert out["answer"] == pipeline.NO_DATA
+    assert llm.calls == []
+
+
+def test_v2_shows_one_row_as_column_value_lines():
+    llm = ScriptedLLM(["There were 2,598 orders."])
+    pipeline.explain(llm, "q", "SELECT ...", {"columns": ["num_orders"], "rows": [[2598]], "truncated": False})
+    prompt = llm.calls[0][-1]["content"]
+    assert "num_orders: 2598" in prompt
+    assert "If the result is empty" not in llm.calls[0][0]["content"]
+
+
+def test_v1_prompt_is_the_original():
+    assert "Durations" not in pipeline.sql_system("v1")
+    assert "Durations" in pipeline.sql_system("v2")
+
+
+def test_sign_dropped_in_words_is_not_flagged():
+    result = {"columns": ["region", "growth_pct"], "rows": [["Nordics", -1.43]], "truncated": False}
+    assert pipeline.unverified_numbers("Nordics fell by 1.4%.", result, "", "") == []

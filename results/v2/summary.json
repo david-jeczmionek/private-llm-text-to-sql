@@ -1,0 +1,89 @@
+{
+  "model": "Llama 3.2 3B Instruct (Q4_K_M)",
+  "prompt": "v2",
+  "hardware": "Apple M3 Pro, llama.cpp in Docker, 8 CPU threads",
+  "date": "2026-12-13",
+  "attempts_allowed": 3,
+  "n_questions": 60,
+  "first_attempt_ex": 68.3,
+  "final_ex": 70.0,
+  "strict_ex": 51.7,
+  "executable": 93.3,
+  "fixed_by_self_correction": 1,
+  "answers_with_untraced_numbers": 2,
+  "answers_explained": 56,
+  "one_row_answers_stating_value": "23/26",
+  "sql_seconds_median": 2.9,
+  "sql_seconds_p90": 7.7,
+  "total_seconds_median": 4.9,
+  "by_split": {
+    "dev": {
+      "n": 45,
+      "first_attempt_ex": 71.1,
+      "final_ex": 73.3,
+      "strict_ex": 53.3
+    },
+    "holdout": {
+      "n": 15,
+      "first_attempt_ex": 60.0,
+      "final_ex": 60.0,
+      "strict_ex": 46.7
+    }
+  },
+  "by_category_dev": {
+    "aggregate": {
+      "n": 8,
+      "first_attempt_ex": 75.0,
+      "final_ex": 75.0,
+      "strict_ex": 75.0
+    },
+    "group_by": {
+      "n": 6,
+      "first_attempt_ex": 100.0,
+      "final_ex": 100.0,
+      "strict_ex": 100.0
+    },
+    "ranking": {
+      "n": 6,
+      "first_attempt_ex": 83.3,
+      "final_ex": 83.3,
+      "strict_ex": 0.0
+    },
+    "time_series": {
+      "n": 4,
+      "first_attempt_ex": 75.0,
+      "final_ex": 75.0,
+      "strict_ex": 75.0
+    },
+    "business_rule": {
+      "n": 5,
+      "first_attempt_ex": 80.0,
+      "final_ex": 80.0,
+      "strict_ex": 80.0
+    },
+    "join": {
+      "n": 5,
+      "first_attempt_ex": 20.0,
+      "final_ex": 40.0,
+      "strict_ex": 20.0
+    },
+    "tickets": {
+      "n": 4,
+      "first_attempt_ex": 50.0,
+      "final_ex": 50.0,
+      "strict_ex": 25.0
+    },
+    "multi_step": {
+      "n": 4,
+      "first_attempt_ex": 50.0,
+      "final_ex": 50.0,
+      "strict_ex": 25.0
+    },
+    "follow_up": {
+      "n": 3,
+      "first_attempt_ex": 100.0,
+      "final_ex": 100.0,
+      "strict_ex": 66.7
+    }
+  }
+}
