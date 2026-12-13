@@ -8,8 +8,8 @@ result leaves the machine.
 The repository includes a 60-question benchmark with gold SQL and an evaluation script that
 reports **execution accuracy**, i.e. whether the model's query returns the same answer as the
 gold query. It is used here to measure the initial prompt (v1), analyse its errors, and test the
-fixes (v2) on held-out questions. The same agent loop is also scored on a fixed 200-question subset of
-the public Spider 1.0 dev set, with Llama 3.2 3B and Qwen2.5-Coder 7B, using both this
+fixes (v2) on held-out questions. The same agent loop is also scored on a fixed 200-question
+subset of the public Spider 1.0 dev set, with Llama 3.2 3B and Qwen2.5-Coder 7B, using both this
 repository's matcher and the official Spider execution match
 ([section below](#spider-10-dev-the-same-agent-loop-on-a-public-benchmark)).
 
@@ -387,7 +387,8 @@ python -m eval.plot
 
 `make benchmark` does the same in one step (seed, serve the model, both runs, figure, stop the
 container). `make rescore` recomputes every score in `results/` from the saved queries without a
-model (the Spider part needs `./scripts/download_spider.sh` first).
+model (the Spider part needs `requirements-spider.txt` and `./scripts/download_spider.sh` first);
+on a fresh clone it reproduces every file under `results/` and `docs/images/` unchanged.
 
 Run the Spider evaluation (downloads Spider 1.0 and the official scorer, about 206 MB plus 884
 MB unpacked, into `~/data/private-llm-text-to-sql/`, outside the repository):
