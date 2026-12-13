@@ -6,17 +6,32 @@ order are ignored. By default the model may return extra columns (a count next t
 every gold column must be found among the predicted columns. strict=True requires the same
 number of columns.
 
-Numbers match within max(ABS_TOL, REL_TOL * |gold|), so ROUND(x, 1) and ROUND(x, 2) agree but a
-wrong filter does not. Integers (counts) must match exactly.
+Numbers are compared at the coarser of the two printed precisions, so ROUND(x, 1) and
+ROUND(x, 2) of the same x agree but two different values at the same precision do not. Let d be
+the smaller number of decimals of the two values (from their shortest repr; a whole-number float
+such as 15.0 counts as 0 decimals). They match when |gold - pred| <= 0.5 * 10**-d, plus 1e-9 *
+|gold| for float noise, and never by more than max(ABS_TOL, REL_TOL * |gold|). The cap keeps a
+whole-number value from absorbing up to 0.5 of difference on a small number (15.0 vs 14.6).
+Examples: 41.47 vs 41.5 match (41.47 rounds to 41.5), 15.01 vs 14.97 do not, 9737370.3 vs
+9737370.0 match (whole euros). A value whose last decimal is 0 (15.10 is stored as 15.1) is read
+at the coarser precision. Integers (counts) must match exactly.
 """
+import math
+from decimal import Decimal
 from itertools import permutations
 
 ABS_TOL = 0.051
 REL_TOL = 1e-4
+FLOAT_NOISE = 1e-9
 
 
 def _num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def decimals(v: float) -> int:
+    """Decimals in the shortest repr of v: 41.47 -> 2, 15.0 -> 0, 1.5e-05 -> 6."""
+    return max(0, -Decimal(repr(float(v))).normalize().as_tuple().exponent)
 
 
 def values_equal(gold, pred) -> bool:
@@ -25,7 +40,11 @@ def values_equal(gold, pred) -> bool:
     if _num(gold) and _num(pred):
         if isinstance(gold, int) and isinstance(pred, int):
             return gold == pred
-        return abs(gold - pred) <= max(ABS_TOL, REL_TOL * abs(gold))
+        if not (math.isfinite(gold) and math.isfinite(pred)):
+            return gold == pred
+        d = min(decimals(gold), decimals(pred))
+        tol = min(max(ABS_TOL, REL_TOL * abs(gold)), 0.5 * 10 ** -d + FLOAT_NOISE * max(1.0, abs(gold)))
+        return abs(gold - pred) <= tol
     if _num(gold) != _num(pred):
         return False
     return str(gold).strip().lower() == str(pred).strip().lower()

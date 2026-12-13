@@ -44,6 +44,26 @@
     "extra": 0,
     "all": 0
   },
+  "per_question_exec_correct": 171,
+  "per_question_exact_correct": 101,
+  "per_question_disagreements_with_run_spider": [],
+  "predictions_unparsable": 63,
+  "unparsable_but_exec_correct": 44,
+  "exec_correct_but_exact_wrong": 70,
+  "unparsable_causes": {
+    "table alias without AS": 29,
+    "column alias (AS name)": 18,
+    "IN list of literal values": 11,
+    "column not in that table": 2,
+    "WITH clause": 2,
+    "unknown column or keyword": 1
+  },
+  "unparsable_but_exec_correct_causes": {
+    "table alias without AS": 19,
+    "column alias (AS name)": 15,
+    "IN list of literal values": 9,
+    "WITH clause": 1
+  },
   "predictions_replaced_timeout_or_empty": 0,
   "predictions_containing_word_value": 0
 }

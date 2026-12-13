@@ -21,8 +21,18 @@ the least fundamental:
   other                    no structural difference found (read by hand)
 
 "gold ambiguity" (the question allows the predicted reading, or the gold query is wrong) cannot
-be detected by rules; it comes only from the manual check in eval/spider_taxonomy_manual.csv,
-which also measures how often the rules agree with a human reading.
+be detected by rules; it comes only from the manual check in eval/spider_taxonomy_manual.csv.
+That file has two kinds of rows (column "source"):
+
+  sample     a seeded random draw of MANUAL_PER_MODEL failures per model; only these measure
+             how often the rules agree with a human reading
+  targeted   the other model's failure on a question whose gold query a hand check found to be
+             wrong, and failures with the rule label "other": each is read against that model's
+             own prediction, so a gold problem is not counted for one model and missed for the other
+
+gold_empty marks failures whose gold query returns no rows (mostly flight_2, where stored codes
+and names carry stray spaces). It is a flag, not a label: several of those predictions are wrong
+on their own.
 """
 import csv
 import json
@@ -142,6 +152,7 @@ def failures(tag: str) -> list[dict]:
         if not st["official"]:
             label, reason = classify(r["gold_sql"], st["sql"], st["executable"], st["repo"], st["strict"])
             out.append({"tag": tag, "dev_index": r["dev_index"], "db_id": r["db_id"], "hardness": r["hardness"],
+                        "gold_empty": r["gold_n_rows"] == 0,
                         "rule_label": label, "rule_reason": reason, "question": r["question"],
                         "gold_sql": r["gold_sql"], "pred_sql": " ".join(st["sql"].split())})
     return out
@@ -173,21 +184,30 @@ def main() -> None:
     for r in rows:
         m = manual.get((r["tag"], r["dev_index"]))
         r["manual_label"] = m["manual_label"] if m else ""
+        r["manual_source"] = m["source"] if m else ""
         r["manual_note"] = m["note"] if m else ""
         r["final_label"] = r["manual_label"] or r["rule_label"]
     with open(RESULTS / "taxonomy.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    checked = [r for r in rows if r["manual_label"]]
     sampled = {(r["tag"], r["dev_index"]) for t in tags for r in manual_sample([x for x in rows if x["tag"] == t])}
+    checked = [r for r in rows if r["manual_label"] and (r["tag"], r["dev_index"]) in sampled]
+    targeted = [r for r in rows if r["manual_source"] == "targeted"]
     missing = sampled - {(r["tag"], r["dev_index"]) for r in checked}
     if missing:
         print(f"warning: {len(missing)} sampled failures have no manual label yet: {sorted(missing)[:5]}")
+    wrong_source = [(r["tag"], r["dev_index"]) for r in rows if r["manual_label"]
+                    and (r["manual_source"] == "sample") != ((r["tag"], r["dev_index"]) in sampled)]
+    if wrong_source:
+        print(f"warning: manual rows whose source does not match the seeded sample: {wrong_source}")
     summary = {
         "manual_seed": MANUAL_SEED, "manual_per_model": MANUAL_PER_MODEL,
         "manual_by_model": {t: dict(Counter(r["manual_label"] for r in checked if r["tag"] == t)) for t in tags},
+        "targeted_by_model": {t: dict(Counter(r["manual_label"] for r in targeted if r["tag"] == t)) for t in tags},
         "failures": {t: sum(r["tag"] == t for r in rows) for t in tags},
+        "failures_with_empty_gold": {t: sum(r["tag"] == t and r["gold_empty"] for r in rows) for t in tags},
+        "hand_checked": {t: sum(r["tag"] == t and bool(r["manual_label"]) for r in rows) for t in tags},
         "rule_counts": {t: dict(Counter(r["rule_label"] for r in rows if r["tag"] == t)) for t in tags},
         "final_counts": {t: dict(Counter(r["final_label"] for r in rows if r["tag"] == t)) for t in tags},
         "manual_checked": len(checked),

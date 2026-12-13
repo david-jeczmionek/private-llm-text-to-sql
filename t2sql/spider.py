@@ -1,11 +1,11 @@
 """Spider 1.0 (Yu et al., 2018) on the same read-only database layer and agent loop.
 
-Spider is a public cross-domain text-to-SQL benchmark: 20 dev databases the model has never seen,
-questions written by students, gold SQL, and an official hardness level for every question. Here
-the model gets each database's schema as CREATE TABLE statements with three example rows per
-table, the format that worked best for zero-shot prompting in Rajkumar et al. (2022). Example rows
-matter because many Spider questions filter on a value ("dogs from the USA") whose stored
-spelling the model cannot otherwise know.
+Spider is a public cross-domain text-to-SQL benchmark: 20 dev databases that the prompt was not
+written for, questions written by students, gold SQL, and an official hardness level for every
+question. Here the model gets each database's schema as CREATE TABLE statements with three
+example rows per table, the format that worked best for zero-shot prompting in Rajkumar et al.
+(2022). Example rows matter because many Spider questions filter on a value ("dogs from the
+USA") whose stored spelling the model cannot otherwise know.
 
 The official evaluation code (taoyds/test-suite-sql-eval, Apache-2.0) is not copied into this
 repository. scripts/download_spider.sh fetches it at a pinned commit and load_official() imports

@@ -133,7 +133,8 @@ def run_query(sql: str) -> dict:
 
 
 def execute(conn: sqlite3.Connection, sql: str, max_rows: int = MAX_ROWS, timeout_s: float = TIMEOUT_S) -> dict:
-    """Runs one validated query on a connection from connect_readonly (layers 3 and 4 live here)."""
+    """Runs one query on a connection from connect_readonly (layer 4 lives here). Callers pass the
+    SQL through validate() first (layer 3), as run_query's callers and SpiderDB.run do."""
     deadline = time.monotonic() + timeout_s
     conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
     try:

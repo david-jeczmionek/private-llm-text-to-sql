@@ -75,3 +75,13 @@ def test_v1_prompt_is_the_original():
 def test_sign_dropped_in_words_is_not_flagged():
     result = {"columns": ["region", "growth_pct"], "rows": [["Nordics", -1.43]], "truncated": False}
     assert pipeline.unverified_numbers("Nordics fell by 1.4%.", result, "", "") == []
+
+
+def test_states_result_needs_the_number_at_its_printed_precision():
+    from eval.run_eval import states_result
+    assert states_result("Revenue in 2025 was EUR 9.7 million.", [9737370.3])
+    assert states_result("Revenue in 2025 was EUR 9,737,370.30.", [9737370.3])
+    assert not states_result("Revenue was EUR 1,288,656.87.", [1287656.87])          # off by 0.08 %
+    assert not states_result("Mateo Schmidt, with EUR 2,049,224.43.", ["Mateo Schmidt", 3049224.43])
+    assert states_result("Mateo Schmidt, with EUR 3,049,224.43.", ["Mateo Schmidt", 3049224.43])
+    assert states_result("The top region is Nordics.", ["Nordics"])

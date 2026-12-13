@@ -1,7 +1,8 @@
 """Spider 1.0 dev subset: execution accuracy of the agent loop against a local model.
 
     python -m eval.run_spider --tag llama-3.2-3b --model-label "Llama 3.2 3B Instruct (Q4_K_M)"
-    python -m eval.run_spider --tag llama-3.2-3b --summarise-only      # rescore saved records
+    python -m eval.run_spider --tag llama-3.2-3b --summarise-only      # rebuild summary/report from records
+    python -m eval.run_spider --tag llama-3.2-3b --rescore             # rerun saved SQL, recompute repo/strict
 
 Writes results/spider/<tag>/records.jsonl, summary.json and report.md.
 
@@ -15,20 +16,25 @@ rows. Three stages are scored from the same run, so they differ only by the extr
 
 Each stage is scored three ways:
 
-  repo     t2sql/evaluate.py results_match: extra columns allowed, numeric tolerance, case-
-           insensitive text, row order ignored (this repository's own matching rule)
+  repo     t2sql/evaluate.py results_match: extra columns allowed, numbers compared at the
+           coarser printed precision, case-insensitive text, row order ignored (this
+           repository's own matching rule)
   strict   the same with the number of columns required to match
   official the official Spider execution match (test-suite-sql-eval eval_exec_match)
 
 Questions run sorted by database, so llama.cpp's prompt cache holds the schema prefix between
 consecutive questions on the same database. The latency is measured that way.
+
+--rescore needs the Spider databases but no model: it reruns the gold query and every saved stage
+query on the read-only connection and recomputes the repo and strict flags with the current
+t2sql/evaluate.py. The official flags are kept, because the official scorer is pinned.
 """
 import argparse
 import json
 import platform
 import statistics
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from eval import stats
@@ -42,7 +48,10 @@ METRICS = ("repo", "strict", "official")
 
 
 def stage_results(out: dict) -> dict:
-    """(sql, result or None) for each stage of one write_and_run output."""
+    """(sql, result or None) for each stage of one write_and_run output.
+
+    A retry only happens after a database error, so "first" and "retry" can differ only where the
+    first query did not run: self-correction can fix a question but never break one."""
     final = (out["sql"], out["result"])
     retry = (out["before_repair"]["sql"], out["before_repair"]["result"]) if "before_repair" in out else final
     first_attempt = out["attempts"][0]
@@ -84,6 +93,28 @@ def evaluate_one(llm: LLMClient, q: dict, sdb: spider.SpiderDB, system: str, off
     }
 
 
+def rescore(records: list[dict]) -> list[dict]:
+    """Reruns the gold and saved stage queries and recomputes the repo and strict flags."""
+    dbs, out = {}, []
+    for r in records:
+        sdb = dbs.setdefault(r["db_id"], spider.SpiderDB(spider.db_path(r["db_id"])))
+        gold = sdb.run(r["gold_sql"])
+        if gold["rows"][:3] != r["gold_rows"]:
+            raise SystemExit(f"dev {r['dev_index']}: gold result differs from the recorded run")
+        stages = {}
+        for name, st in r["stages"].items():
+            if st["executable"]:
+                res = sdb.run(st["sql"])
+                if res["rows"][:3] != st["rows"]:
+                    raise SystemExit(f"dev {r['dev_index']} {name}: result differs from the recorded run")
+                st = {**st, "repo": results_match(gold, res), "strict": results_match(gold, res, strict=True)}
+            stages[name] = st
+        out.append({**r, "stages": stages})
+    for sdb in dbs.values():
+        sdb.close()
+    return out
+
+
 def _pct(k: int, n: int) -> float:
     return round(100.0 * k / n, 1) if n else float("nan")
 
@@ -97,12 +128,14 @@ def summarise(records: list[dict], meta: dict, dev_counts: dict) -> dict:
         for metric in METRICS:
             k = {h: sum(r["stages"][stage][metric] for r in rs) for h, rs in by_h.items()}
             n = {h: len(rs) for h, rs in by_h.items()}
+            dw = stats.stratified(k, n, dev_counts)
             acc[f"{stage}/{metric}"] = {
                 "by_hardness": {h: {"k": k[h], "n": n[h], "pct": _pct(k[h], n[h]), "ci95": stats.wilson(k[h], n[h])}
                                 for h in spider.HARDNESS if h in n},
                 "subset": {"k": sum(k.values()), "n": len(records), "pct": _pct(sum(k.values()), len(records)),
                            "ci95": stats.wilson(sum(k.values()), len(records))},
-                "dev_weighted": stats.stratified(k, n, dev_counts),
+                "dev_weighted": {"estimate": dw["estimate"], "ci95": stats.stratified_bayes(k, n, dev_counts),
+                                 "se_normal": dw["se"], "ci95_normal": dw["ci95"]},
             }
 
     def flips(a: str, b: str, metric: str) -> dict:
@@ -111,13 +144,28 @@ def summarise(records: list[dict], meta: dict, dev_counts: dict) -> dict:
 
     triggered = [r for r in records if r["repair_triggered"]]
     seconds = sorted(r["sql_seconds"] for r in records)
+    # Questions whose gold query returns no rows: an empty prediction passes the official match.
+    empty = [r for r in records if r["gold_n_rows"] == 0]
+    non_empty = defaultdict(list)
+    for r in records:
+        if r["gold_n_rows"] > 0:
+            non_empty[r["hardness"]].append(r)
+    k_ne = {h: sum(r["stages"]["repair"]["official"] for r in rs) for h, rs in non_empty.items()}
+    n_ne = {h: len(rs) for h, rs in non_empty.items()}
     return {
         **meta,
         "n_questions": len(records),
         "accuracy": acc,
         "executable": {s: _pct(sum(r["stages"][s]["executable"] for r in records), len(records)) for s in STAGES},
-        "self_correction": {m: flips("first", "retry", m) for m in METRICS},
+        # first -> retry can only fix (see stage_results), so only the fixed count is reported
+        "self_correction_fixed": {m: flips("first", "retry", m)["fixed"] for m in METRICS},
         "needed_retry": sum(len(r["attempts"]) > 1 for r in records),
+        "gold_empty": {
+            "questions": len(empty),
+            "by_db": dict(Counter(r["db_id"] for r in empty)),
+            "final_official_passes": sum(r["stages"]["repair"]["official"] for r in empty),
+            "final_official_dev_weighted_without_them": stats.stratified(k_ne, n_ne, dev_counts)["estimate"],
+        },
         "empty_repair": {
             "triggered": len(triggered),
             "gold_also_empty": sum(r["gold_n_rows"] == 0 for r in triggered),
@@ -165,13 +213,27 @@ def markdown(summary: dict, records: list[dict]) -> str:
             dw = v["dev_weighted"]
             lines.append(f"| {stage} | {m} | " + " | ".join(f"{v['by_hardness'][h]['pct']}" for h in spider.HARDNESS)
                          + f" | {v['subset']['pct']} | {dw['estimate']} ({dw['ci95'][0]}-{dw['ci95'][1]}) |")
-    er = s["empty_repair"]
-    lines += ["", f"Executable: {s['executable']}", "",
-              f"Self-correction (first -> retry): {s['self_correction']}; {s['needed_retry']} questions needed a retry.",
-              f"Empty-result repair: triggered {er['triggered']} (gold also empty in {er['gold_also_empty']}); "
-              f"official {er['official']}, repo {er['repo']}.",
-              f"Latency per question: median {s['latency']['sql_seconds_median']} s, p90 {s['latency']['sql_seconds_p90']} s.",
-              f"Repo vs official disagreement (final stage): {s['disagreement_final']}", "",
+    er, ge, sc = s["empty_repair"], s["gold_empty"], s["self_correction_fixed"]
+    ex = s["executable"]
+
+    def flip(d: dict) -> str:
+        return f"{d['fixed']} fixed, {d['broken']} broken"
+
+    lines += ["", "Dev-weighted interval: Jeffreys posterior per level plus the unsampled dev questions "
+              "(eval/stats.py stratified_bayes).", "",
+              f"- Query runs: first {ex['first']} %, retry {ex['retry']} %, repair {ex['repair']} %.",
+              f"- Self-correction (first -> retry) fixed {sc['official']} questions under the official match, "
+              f"{sc['repo']} repo, {sc['strict']} strict; {s['needed_retry']} questions needed a retry. "
+              "A retry only follows a database error, so it cannot break a question.",
+              f"- Empty-result repair: triggered {er['triggered']} times (gold also empty in {er['gold_also_empty']}); "
+              f"official {flip(er['official'])}, repo {flip(er['repo'])}, strict {flip(er['strict'])}.",
+              f"- Gold query returns no rows: {ge['questions']} questions ("
+              + ", ".join(f"{d} {c}" for d, c in ge["by_db"].items()) + "), final query passes the "
+              f"official match on {ge['final_official_passes']}; dev-weighted official accuracy without them "
+              f"{ge['final_official_dev_weighted_without_them']} %.",
+              f"- Latency per question: median {s['latency']['sql_seconds_median']} s, p90 {s['latency']['sql_seconds_p90']} s.",
+              "- Repo matcher vs official match on the final queries: "
+              + (", ".join(f"{k} {v}" for k, v in s["disagreement_final"].items()) or "no disagreement") + ".", "",
               "## Failures (final stage, official metric)", ""]
     for r in records:
         st = r["stages"]["repair"]
@@ -205,12 +267,24 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--no-repair", action="store_true", help="skip the empty-result repair round")
     ap.add_argument("--summarise-only", action="store_true", help="rebuild summary/report from records.jsonl")
+    ap.add_argument("--rescore", action="store_true",
+                    help="rerun the saved SQL on the Spider databases and recompute repo/strict (no model)")
     args = ap.parse_args()
 
     subset = json.loads(Path(args.subset).read_text())
     out_dir = ROOT / "results" / "spider" / args.tag
-    if args.summarise_only:
+    if args.summarise_only or args.rescore:
         records = [json.loads(line) for line in open(out_dir / "records.jsonl")]
+        if args.rescore:
+            old, records = records, rescore(records)
+            for a, b in zip(old, records):
+                for st in STAGES:
+                    for m in ("repo", "strict"):
+                        if a["stages"][st][m] != b["stages"][st][m]:
+                            print(f"dev {b['dev_index']} {st}/{m}: {a['stages'][st][m]} -> {b['stages'][st][m]}")
+            with open(out_dir / "records.jsonl", "w") as f:
+                for r in records:
+                    f.write(json.dumps(r, default=str) + "\n")
         meta = json.loads((out_dir / "summary.json").read_text())
         meta = {k: meta[k] for k in ("model", "hardware", "date", "server", "wall_seconds", "repair_round")}
     else:

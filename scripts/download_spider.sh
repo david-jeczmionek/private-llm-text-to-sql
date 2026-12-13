@@ -2,6 +2,7 @@
 # Downloads Spider 1.0 (dev split and its databases) and the official Spider evaluation code.
 #
 #   ./scripts/download_spider.sh        # into ~/data/private-llm-text-to-sql (or $SPIDER_DATA)
+#   PYTHON=.venv/bin/python ./scripts/download_spider.sh   # the interpreter that has gdown installed
 #
 # Spider 1.0 (Yu et al., 2018, CC BY-SA 4.0) comes from the Google Drive link on
 # https://yale-lily.github.io/spider. The official evaluation scripts come from
@@ -22,7 +23,7 @@ LICENSE:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
 mkdir -p "$DATA/download" "$DATA/test-suite-sql-eval"
 ZIP="$DATA/download/spider_data.zip"
 if [ ! -f "$ZIP" ]; then
-  python -m gdown "$SPIDER_ZIP_ID" -O "$ZIP"   # about 206 MB
+  "${PYTHON:-python}" -m gdown "$SPIDER_ZIP_ID" -O "$ZIP"   # about 206 MB
 fi
 echo "$SPIDER_ZIP_SHA256  $ZIP" | shasum -a 256 -c -
 

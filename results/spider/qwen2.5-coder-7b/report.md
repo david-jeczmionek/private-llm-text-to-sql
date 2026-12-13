@@ -4,22 +4,24 @@
 
 | Stage | Metric | easy | medium | hard | extra | subset | dev-weighted (95 % CI) |
 |---|---|---|---|---|---|---|---|
-| first | repo | 98.0 | 98.0 | 80.0 | 52.0 | 82.0 | 87.6 (84.5-90.6) |
-| first | strict | 98.0 | 96.0 | 80.0 | 50.0 | 81.0 | 86.4 (83.0-89.8) |
-| first | official | 98.0 | 98.0 | 80.0 | 50.0 | 81.5 | 87.3 (84.2-90.3) |
-| retry | repo | 98.0 | 100.0 | 84.0 | 66.0 | 87.0 | 91.4 (88.9-93.8) |
-| retry | strict | 98.0 | 98.0 | 82.0 | 58.0 | 84.0 | 88.9 (85.9-91.9) |
-| retry | official | 98.0 | 100.0 | 82.0 | 62.0 | 85.5 | 90.4 (87.9-92.9) |
-| repair | repo | 98.0 | 100.0 | 84.0 | 66.0 | 87.0 | 91.4 (88.9-93.8) |
-| repair | strict | 98.0 | 98.0 | 82.0 | 58.0 | 84.0 | 88.9 (85.9-91.9) |
-| repair | official | 98.0 | 100.0 | 82.0 | 62.0 | 85.5 | 90.4 (87.9-92.9) |
+| first | repo | 98.0 | 98.0 | 80.0 | 52.0 | 82.0 | 87.6 (83.5-89.8) |
+| first | strict | 98.0 | 96.0 | 80.0 | 50.0 | 81.0 | 86.4 (81.9-89.0) |
+| first | official | 98.0 | 98.0 | 80.0 | 50.0 | 81.5 | 87.3 (83.2-89.6) |
+| retry | repo | 98.0 | 100.0 | 84.0 | 66.0 | 87.0 | 91.4 (87.8-93.1) |
+| retry | strict | 98.0 | 98.0 | 82.0 | 58.0 | 84.0 | 88.9 (84.8-91.1) |
+| retry | official | 98.0 | 100.0 | 82.0 | 62.0 | 85.5 | 90.4 (86.8-92.3) |
+| repair | repo | 98.0 | 100.0 | 84.0 | 66.0 | 87.0 | 91.4 (87.8-93.1) |
+| repair | strict | 98.0 | 98.0 | 82.0 | 58.0 | 84.0 | 88.9 (84.8-91.1) |
+| repair | official | 98.0 | 100.0 | 82.0 | 62.0 | 85.5 | 90.4 (86.8-92.3) |
 
-Executable: {'first': 93.5, 'retry': 99.0, 'repair': 99.0}
+Dev-weighted interval: Jeffreys posterior per level plus the unsampled dev questions (eval/stats.py stratified_bayes).
 
-Self-correction (first -> retry): {'repo': {'fixed': 10, 'broken': 0}, 'strict': {'fixed': 6, 'broken': 0}, 'official': {'fixed': 8, 'broken': 0}}; 13 questions needed a retry.
-Empty-result repair: triggered 14 (gold also empty in 10); official {'fixed': 0, 'broken': 0}, repo {'fixed': 0, 'broken': 0}.
-Latency per question: median 10.3 s, p90 37.7 s.
-Repo vs official disagreement (final stage): {'repo_only: extra columns': 3}
+- Query runs: first 93.5 %, retry 99.0 %, repair 99.0 %.
+- Self-correction (first -> retry) fixed 8 questions under the official match, 10 repo, 6 strict; 13 questions needed a retry. A retry only follows a database error, so it cannot break a question.
+- Empty-result repair: triggered 14 times (gold also empty in 10); official 0 fixed, 0 broken, repo 0 fixed, 0 broken, strict 0 fixed, 0 broken.
+- Gold query returns no rows: 12 questions (flight_2 11, world_1 1), final query passes the official match on 10; dev-weighted official accuracy without them 90.3 %.
+- Latency per question: median 10.3 s, p90 37.7 s.
+- Repo matcher vs official match on the final queries: repo_only: extra columns 3.
 
 ## Failures (final stage, official metric)
 

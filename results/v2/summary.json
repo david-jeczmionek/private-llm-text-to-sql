@@ -5,23 +5,24 @@
   "date": "2026-12-13",
   "attempts_allowed": 3,
   "n_questions": 60,
-  "first_attempt_ex": 68.3,
-  "final_ex": 70.0,
-  "strict_ex": 51.7,
+  "first_attempt_ex": 66.7,
+  "final_ex": 68.3,
+  "strict_ex": 50.0,
   "executable": 93.3,
   "fixed_by_self_correction": 1,
   "answers_with_untraced_numbers": 2,
   "answers_explained": 56,
-  "one_row_answers_stating_value": "23/26",
+  "one_row_answers_stating_value": "21/26",
+  "one_row_non_null_answers_stating_value": "21/23",
   "sql_seconds_median": 2.9,
   "sql_seconds_p90": 7.7,
   "total_seconds_median": 4.9,
   "by_split": {
     "dev": {
       "n": 45,
-      "first_attempt_ex": 71.1,
-      "final_ex": 73.3,
-      "strict_ex": 53.3
+      "first_attempt_ex": 68.9,
+      "final_ex": 71.1,
+      "strict_ex": 51.1
     },
     "holdout": {
       "n": 15,
@@ -57,9 +58,9 @@
     },
     "business_rule": {
       "n": 5,
-      "first_attempt_ex": 80.0,
-      "final_ex": 80.0,
-      "strict_ex": 80.0
+      "first_attempt_ex": 60.0,
+      "final_ex": 60.0,
+      "strict_ex": 60.0
     },
     "join": {
       "n": 5,

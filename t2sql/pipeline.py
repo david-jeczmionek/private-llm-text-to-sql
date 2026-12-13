@@ -1,4 +1,4 @@
-"""Question -> SQL -> read-only result -> one-sentence answer.
+"""Question -> SQL -> read-only result -> answer in one to three sentences.
 
 1. The model writes SQLite from the live schema (with business rules in the column comments).
 2. The query is validated and run on a locked-down read-only connection.
@@ -91,7 +91,7 @@ _ADDITIVE = re.compile(r"revenue|margin_eur|cost|eur$|count|orders|tickets|quant
 
 
 def sql_system(version: str = DEFAULT_VERSION) -> str:
-    """v1: the prompt as deployed in the original demo. v2: v1 plus RULES_V2."""
+    """v1: the initial prompt, before the error analysis. v2: v1 plus RULES_V2."""
     first, last = db.date_range()
     year = int(last[:4])
     return SQL_SYSTEM.format(company=COMPANY, first=first, last=last, schema=db.schema_prompt(),
@@ -227,32 +227,53 @@ _SCALED = re.compile(r"(?<![\w.])(-?\d[\d,]*(?:\.\d+)?)\s*(million|mn|billion|bn
 _SCALE = {"million": 1e6, "mn": 1e6, "billion": 1e9, "bn": 1e9, "thousand": 1e3, "k": 1e3}
 
 
+def numbers_in(text: str) -> list[tuple[str, float, float, bool]]:
+    """Every number written in a sentence as (text, value, scale, plain), e.g. "EUR 9.2 million"
+    -> ("9.2 million", 9.2, 1e6, False) and "2,598 orders" -> ("2,598", 2598.0, 1.0, True)."""
+    out = []
+    for raw, unit in _SCALED.findall(text):
+        value = _to_float(raw)
+        if value is not None:
+            out.append((f"{raw} {unit}", value, _SCALE[unit.lower()], False))
+    for raw in _NUMBER.findall(_SCALED.sub(" ", text)):
+        value = _to_float(raw)
+        if value is not None:
+            out.append((raw, value, 1.0, True))
+    return out
+
+
+def readings(v: float) -> list[float]:
+    """Ways a result value may be written: as is, as a percent of a fraction, without its sign
+    ("fell by 1.4 %" for -1.43)."""
+    return [float(v), float(v) * 100, abs(float(v)), abs(float(v)) * 100]
+
+
+def written_as(text: str, value: float, scale: float, known: float) -> bool:
+    """Is `known` what the sentence shows, at the precision it is written with? "9.2 million"
+    is 9,225,600.55; "1,288,656.87" is not 1,287,656.87."""
+    digits = text.split()[0]
+    decimals = len(digits.split(".")[1]) if "." in digits else 0
+    return abs(round(known / scale, decimals) - value) < 10 ** -decimals
+
+
 def unverified_numbers(answer: str, result: dict, facts: str, question: str) -> list[str]:
-    """Figures in the model's sentence that appear neither in the query result nor in the computed facts."""
+    """Figures in the model's sentence that appear neither in the query result nor in the computed
+    facts nor in the question. Integers up to 12 and year-like integers are not checked (counts
+    like "top 5", months and years), so this catches copying errors, not a wrong query."""
     known: list[float] = []
     for row in result["rows"]:
         for v in row:
             if isinstance(v, (int, float)) and not isinstance(v, bool):
-                # also accept fractions written as percent, and "fell by 1.4 %" for -1.43
-                known += [float(v), float(v) * 100, abs(float(v)), abs(float(v)) * 100]
+                known += readings(v)
             elif isinstance(v, str):
                 known += [_to_float(n) for n in _NUMBER.findall(v)]
     known += [_to_float(n) for n in _NUMBER.findall(facts + " " + question)]
     flagged = []
-    for raw, unit in _SCALED.findall(answer):  # "EUR 9.2 million" matches 9,225,600.55
-        value, scale = _to_float(raw), _SCALE[unit.lower()]
-        decimals = len(raw.split(".")[1]) if "." in raw else 0
-        if value is not None and not any(k is not None and abs(round(k / scale, decimals) - value) < 10 ** -decimals
-                                         for k in known):
-            flagged.append(f"{raw} {unit}")
-    answer = _SCALED.sub(" ", answer)
-    for raw in _NUMBER.findall(answer):
-        value = _to_float(raw)
-        if value is None or (value.is_integer() and (abs(value) <= 12 or 1990 <= value <= 2100)):
-            continue  # counts like "top 5", months and years
-        decimals = len(raw.split(".")[1]) if "." in raw else 0
-        if not any(k is not None and abs(round(k, decimals) - value) < 10 ** -decimals for k in known):
-            flagged.append(raw)
+    for text, value, scale, plain in numbers_in(answer):
+        if plain and value.is_integer() and (abs(value) <= 12 or 1990 <= value <= 2100):
+            continue
+        if not any(k is not None and written_as(text, value, scale, k) for k in known):
+            flagged.append(text)
     return flagged
 
 

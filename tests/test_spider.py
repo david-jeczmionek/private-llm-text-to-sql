@@ -115,6 +115,17 @@ def test_wilson_interval():
     assert stats.wilson(0, 50)[0] == 0.0
 
 
+def test_bayesian_interval_is_not_zero_width_at_100_percent():
+    k, n, pop = {"a": 50, "b": 40}, {"a": 50, "b": 50}, {"a": 446, "b": 248}
+    lo, hi = stats.stratified_bayes(k, n, pop, draws=20_000)
+    assert stats.stratified(k, n, pop)["se"] > 0  # only from stratum b
+    assert lo < 100 * (446 + 0.8 * 248) / 694 < hi and hi < 100
+    lo_a, hi_a = stats.stratified_bayes({"a": 50}, {"a": 50}, {"a": 446}, draws=20_000)
+    assert hi_a - lo_a > 1.0  # the normal approximation gives zero width here
+    assert stats.stratified_bayes({"a": 5}, {"a": 10}, {"a": 10}) == (50.0, 50.0)  # fully sampled
+    assert all(v != v for v in stats.stratified_bayes({"a": 5}, {"a": 10}, {"a": 10, "b": 5}))  # NaN
+
+
 def test_stratified_estimate_weights_by_population():
     k, n = {"a": 10, "b": 0}, {"a": 10, "b": 10}
     est = stats.stratified(k, n, {"a": 75, "b": 25})
@@ -143,7 +154,9 @@ def test_taxonomy_rules(gold, pred, executable, repo, strict, label):
 
 
 def test_official_scripts_if_downloaded(tiny_db):
-    """Runs only where scripts/download_spider.sh has fetched the official evaluation code."""
+    """Runs only where scripts/download_spider.sh has fetched the official evaluation code and
+    requirements-spider.txt is installed."""
+    pytest.importorskip("nltk")
     try:
         off = spider.load_official()
     except FileNotFoundError:

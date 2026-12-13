@@ -1,8 +1,9 @@
 """Execution-accuracy evaluation of the text-to-SQL pipeline against a local model.
 
-    python -m eval.run_eval --prompt v1           # the prompt as originally deployed
+    python -m eval.run_eval --prompt v1           # the initial prompt
     python -m eval.run_eval --prompt v2           # after the error analysis (default)
     python -m eval.run_eval --limit 5 --no-explain
+    python -m eval.run_eval --prompt v2 --rescore # rescore saved records, no model
     python -m eval.plot                           # compare the versions
 
 Results go to results/<prompt>/. Questions are split into "dev" (45, used for the error analysis
@@ -17,7 +18,11 @@ attempts), the query runs read-only, and its result is compared with the gold qu
   strict EX          final, and no extra columns
   executable         some attempt produced a query that ran
   answer checks      the one-to-three-sentence answer: numbers that could not be traced to the
-                     result, and (for one-row results) whether it states the value at all
+                     result, and (for one-row results) whether it states the value
+
+--rescore re-runs the saved gold and predicted SQL from results/<prompt>/records.jsonl on
+data/company.db and recomputes the match flags and states_result with the current rules. The
+model is not called; its SQL and answers stay as recorded.
 """
 import argparse
 import json
@@ -35,18 +40,21 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def states_result(answer: str, row: list) -> bool:
-    """Does a one-row answer mention one of the row's values (number at its precision, or text)?"""
-    text = answer.lower()
-    numbers = [pipeline._to_float(n) for n in pipeline._NUMBER.findall(answer)]
-    numbers += [pipeline._to_float(raw) * pipeline._SCALE[unit.lower()]
-                for raw, unit in pipeline._SCALED.findall(answer) if pipeline._to_float(raw) is not None]
-    for v in row:
-        if isinstance(v, str) and v.strip() and v.strip().lower() in text:
-            return True
-        if isinstance(v, (int, float)) and not isinstance(v, bool):
-            if any(x is not None and abs(x - v) <= max(0.051, 0.01 * abs(v)) for x in numbers):
-                return True
-    return False
+    """Does a one-row answer state the result?
+
+    If the row has a number, the answer must show one of the row's numbers at the precision it
+    is written with, the same test as pipeline.unverified_numbers: "EUR 9.7 million" states
+    9,737,370.3, "EUR 1,288,656.87" does not state 1,287,656.87, and a correct name next to a
+    wrong total does not count. A row without numbers is stated when one of its text values
+    appears in the answer.
+    """
+    numbers = [v for v in row if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    if numbers:
+        return any(pipeline.written_as(text, value, scale, k)
+                   for text, value, scale, _ in pipeline.numbers_in(answer)
+                   for v in numbers for k in pipeline.readings(v))
+    lowered = answer.lower()
+    return any(isinstance(v, str) and v.strip() and v.strip().lower() in lowered for v in row)
 
 
 def evaluate_one(llm: LLMClient, q: dict, explain: bool, attempts: int, version: str) -> dict:
@@ -97,6 +105,7 @@ def summarise(records: list[dict], meta: dict) -> dict:
             by_cat[r["category"]].append(r)
     explained = [r for r in records if "answer" in r]
     one_row = [r for r in explained if "states_result" in r]
+    one_row_non_null = [r for r in one_row if any(v is not None for v in r["pred_rows"][0])]
     seconds = sorted(r["sql_seconds"] for r in records)
     return {
         **meta,
@@ -109,6 +118,8 @@ def summarise(records: list[dict], meta: dict) -> dict:
         "answers_with_untraced_numbers": sum(bool(r["unverified"]) for r in explained),
         "answers_explained": len(explained),
         "one_row_answers_stating_value": f"{sum(r['states_result'] for r in one_row)}/{len(one_row)}",
+        "one_row_non_null_answers_stating_value":
+            f"{sum(r['states_result'] for r in one_row_non_null)}/{len(one_row_non_null)}",
         "sql_seconds_median": round(statistics.median(seconds), 1),
         "sql_seconds_p90": round(seconds[int(0.9 * (len(seconds) - 1))], 1),
         "total_seconds_median": round(statistics.median(r["total_seconds"] for r in records), 1),
@@ -134,6 +145,7 @@ def markdown(summary: dict, records: list[dict]) -> str:
         f"| Fixed by feeding back the database error | {s['fixed_by_self_correction']} |",
         f"| Answers with a number not found in the result | {s['answers_with_untraced_numbers']} of {s['answers_explained']} |",
         f"| One-row answers that state the value | {s['one_row_answers_stating_value']} |",
+        f"| Same, results that are not all NULL | {s['one_row_non_null_answers_stating_value']} |",
         f"| SQL time per question, median / p90 | {s['sql_seconds_median']} s / {s['sql_seconds_p90']} s |",
         f"| Question to answer, median | {s['total_seconds_median']} s |",
         "", "## By category (dev split)", "", "| Category | n | First attempt | Final |", "|---|---|---|---|",
@@ -150,6 +162,25 @@ def markdown(summary: dict, records: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def rescore(records: list[dict], questions: list[dict]) -> list[dict]:
+    """Recomputes the match flags and states_result of saved records without the model."""
+    by_id = {q["id"]: q for q in questions}
+    out = []
+    for r in records:
+        gold = db.run_query(db.validate(r["gold_sql"]))
+        pred = db.run_query(db.validate(r["pred_sql"])) if r["executable"] else None
+        if gold["rows"][:5] != r["gold_rows"] or (pred or {}).get("rows", [])[:5] != r["pred_rows"]:
+            raise SystemExit(f"{r['id']}: results differ from the recorded run; rebuild data/company.db with t2sql.seed")
+        ordered = by_id[r["id"]].get("ordered", False)
+        final_ok = pred is not None and results_match(gold, pred, ordered=ordered)
+        r = {**r, "first_attempt_ok": final_ok and r["attempts"][0]["error"] is None, "final_ok": final_ok,
+             "strict_ok": pred is not None and results_match(gold, pred, ordered=ordered, strict=True)}
+        if "states_result" in r:
+            r["states_result"] = states_result(r["answer"], pred["rows"][0])
+        out.append(r)
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--questions", default=str(ROOT / "eval" / "questions.jsonl"))
@@ -160,26 +191,36 @@ def main() -> None:
     ap.add_argument("--no-explain", action="store_true", help="skip the answer sentence (SQL only)")
     ap.add_argument("--model-label", default="Llama 3.2 3B Instruct (Q4_K_M)")
     ap.add_argument("--hardware", default=f"{platform.machine()} CPU")
+    ap.add_argument("--rescore", action="store_true", help="rescore results/<prompt>/records.jsonl without the model")
     args = ap.parse_args()
 
     questions = [json.loads(line) for line in open(args.questions) if line.strip()]
-    if args.limit:
-        questions = questions[:args.limit]
-    llm = LLMClient()
-    llm.wait_ready()
-    records = []
-    for q in questions:
-        rec = evaluate_one(llm, q, explain=not args.no_explain, attempts=args.attempts, version=args.prompt)
-        records.append(rec)
-        mark = "ok " if rec["final_ok"] else "FAIL"
-        print(f"{mark} {rec['id']} {rec['category']:13s} {rec['n_attempts']} att {rec['total_seconds']:5.1f} s  {q['question']}",
-              flush=True)
-
-    meta = {"model": args.model_label, "prompt": args.prompt, "hardware": args.hardware,
-            "date": time.strftime("%Y-%m-%d"),
-            "attempts_allowed": args.attempts}
-    summary = summarise(records, meta)
     out = Path(args.out or ROOT / "results" / args.prompt)
+    if args.rescore:
+        old = [json.loads(line) for line in open(out / "records.jsonl")]
+        records = rescore(old, questions)
+        for a, b in zip(old, records):
+            changed = [k for k in ("first_attempt_ok", "final_ok", "strict_ok", "states_result") if a.get(k) != b.get(k)]
+            if changed:
+                print(f"{b['id']}: " + ", ".join(f"{k} {a.get(k)} -> {b.get(k)}" for k in changed))
+        meta = json.loads((out / "summary.json").read_text())
+        meta = {k: meta[k] for k in ("model", "prompt", "hardware", "date", "attempts_allowed")}
+    else:
+        if args.limit:
+            questions = questions[:args.limit]
+        llm = LLMClient()
+        llm.wait_ready()
+        records = []
+        for q in questions:
+            rec = evaluate_one(llm, q, explain=not args.no_explain, attempts=args.attempts, version=args.prompt)
+            records.append(rec)
+            mark = "ok " if rec["final_ok"] else "FAIL"
+            print(f"{mark} {rec['id']} {rec['category']:13s} {rec['n_attempts']} att {rec['total_seconds']:5.1f} s  "
+                  f"{q['question']}", flush=True)
+        meta = {"model": args.model_label, "prompt": args.prompt, "hardware": args.hardware,
+                "date": time.strftime("%Y-%m-%d"),
+                "attempts_allowed": args.attempts}
+    summary = summarise(records, meta)
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "records.jsonl", "w") as f:
         for r in records:

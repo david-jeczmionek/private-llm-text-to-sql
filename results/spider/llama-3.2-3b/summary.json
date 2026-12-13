@@ -61,8 +61,12 @@
       },
       "dev_weighted": {
         "estimate": 69.3,
-        "se": 2.9,
         "ci95": [
+          63.1,
+          74.3
+        ],
+        "se_normal": 2.9,
+        "ci95_normal": [
           63.5,
           75.1
         ]
@@ -118,8 +122,12 @@
       },
       "dev_weighted": {
         "estimate": 68.1,
-        "se": 3.0,
         "ci95": [
+          61.8,
+          73.2
+        ],
+        "se_normal": 3.0,
+        "ci95_normal": [
           62.2,
           74.0
         ]
@@ -175,8 +183,12 @@
       },
       "dev_weighted": {
         "estimate": 66.4,
-        "se": 3.1,
         "ci95": [
+          60.1,
+          71.8
+        ],
+        "se_normal": 3.1,
+        "ci95_normal": [
           60.4,
           72.5
         ]
@@ -232,8 +244,12 @@
       },
       "dev_weighted": {
         "estimate": 73.5,
-        "se": 2.7,
         "ci95": [
+          67.6,
+          78.0
+        ],
+        "se_normal": 2.7,
+        "ci95_normal": [
           68.2,
           78.9
         ]
@@ -289,8 +305,12 @@
       },
       "dev_weighted": {
         "estimate": 72.0,
-        "se": 2.8,
         "ci95": [
+          66.0,
+          76.7
+        ],
+        "se_normal": 2.8,
+        "ci95_normal": [
           66.6,
           77.5
         ]
@@ -346,8 +366,12 @@
       },
       "dev_weighted": {
         "estimate": 70.4,
-        "se": 2.9,
         "ci95": [
+          64.1,
+          75.2
+        ],
+        "se_normal": 2.9,
+        "ci95_normal": [
           64.7,
           76.0
         ]
@@ -403,8 +427,12 @@
       },
       "dev_weighted": {
         "estimate": 73.5,
-        "se": 2.7,
         "ci95": [
+          67.6,
+          78.0
+        ],
+        "se_normal": 2.7,
+        "ci95_normal": [
           68.2,
           78.9
         ]
@@ -460,8 +488,12 @@
       },
       "dev_weighted": {
         "estimate": 72.0,
-        "se": 2.8,
         "ci95": [
+          66.0,
+          76.7
+        ],
+        "se_normal": 2.8,
+        "ci95_normal": [
           66.6,
           77.5
         ]
@@ -517,8 +549,12 @@
       },
       "dev_weighted": {
         "estimate": 70.4,
-        "se": 2.9,
         "ci95": [
+          64.1,
+          75.2
+        ],
+        "se_normal": 2.9,
+        "ci95_normal": [
           64.7,
           76.0
         ]
@@ -530,21 +566,21 @@
     "retry": 95.5,
     "repair": 95.5
   },
-  "self_correction": {
-    "repo": {
-      "fixed": 8,
-      "broken": 0
-    },
-    "strict": {
-      "fixed": 7,
-      "broken": 0
-    },
-    "official": {
-      "fixed": 7,
-      "broken": 0
-    }
+  "self_correction_fixed": {
+    "repo": 8,
+    "strict": 7,
+    "official": 7
   },
   "needed_retry": 24,
+  "gold_empty": {
+    "questions": 12,
+    "by_db": {
+      "flight_2": 11,
+      "world_1": 1
+    },
+    "final_official_passes": 7,
+    "final_official_dev_weighted_without_them": 70.5
+  },
   "empty_repair": {
     "triggered": 16,
     "gold_also_empty": 7,

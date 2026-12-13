@@ -5,7 +5,6 @@
 #
 #   ./scripts/serve_model.sh                                  # Llama 3.2 3B Instruct (2.0 GB), the default
 #   MODEL_NAME=qwen2.5-coder-7b ./scripts/serve_model.sh      # Qwen2.5-Coder 7B Instruct (4.7 GB)
-#   MODEL_NAME=qwen2.5-coder-1.5b ./scripts/serve_model.sh    # Qwen2.5-Coder 1.5B Instruct (1.1 GB)
 #   THREADS=4 CPUS=4 ./scripts/serve_model.sh                 # limit CPU use
 #
 # Files are pinned to a Hugging Face commit and checked against their SHA-256.
@@ -23,11 +22,6 @@ case "$MODEL_NAME" in
     URL="https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/13fb94bfda8c8cf22497dc57b78f391a9acb426a/$FILE"
     SHA256=509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c
     ALIAS=qwen2.5-coder-7b-instruct ;;
-  qwen2.5-coder-1.5b)
-    FILE=qwen2.5-coder-1.5b-instruct-q4_k_m.gguf
-    URL="https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/f86cb2c1fa58255f8052cc32aeede1b7482d4361/$FILE"
-    SHA256=cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046
-    ALIAS=qwen2.5-coder-1.5b-instruct ;;
   *) echo "unknown MODEL_NAME=$MODEL_NAME" >&2; exit 2 ;;
 esac
 

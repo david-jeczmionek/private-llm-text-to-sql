@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 COLORS = {"v1": "#f47230", "v2": "#257de0"}
-LABELS = {"v1": "v1: prompt as deployed", "v2": "v2: after error analysis"}
+LABELS = {"v1": "v1: initial prompt", "v2": "v2: after error analysis"}
 TEXT, MUTED, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
 
 

@@ -1,4 +1,6 @@
 """The read-only guarantees do not depend on the model behaving."""
+import sqlite3
+
 import pytest
 
 from t2sql import db
@@ -35,8 +37,24 @@ def test_semicolon_inside_literal_allowed():
 
 
 def test_write_inside_cte_denied_by_authorizer():
-    with pytest.raises(db.QueryError):
+    with pytest.raises(db.QueryError, match="not authorized"):
         run("WITH x AS (SELECT 1) DELETE FROM customers")
+
+
+def test_readonly_file_blocks_writes_without_the_authorizer():
+    """Layer 1 on its own: even with the authorizer off, the engine refuses to write."""
+    conn = db.connect_readonly(db.ensure_db(), authorizer=False)
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
+        conn.execute("DELETE FROM customers")
+    conn.close()
+
+
+def test_slow_query_is_stopped():
+    conn = db.connect_readonly(db.ensure_db())
+    endless = "WITH RECURSIVE r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT count(*) FROM r"
+    with pytest.raises(db.QueryError, match="longer than"):
+        db.execute(conn, endless, timeout_s=0.2)
+    conn.close()
 
 
 def test_results_capped():

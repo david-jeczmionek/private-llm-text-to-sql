@@ -13,6 +13,7 @@
   "answers_with_untraced_numbers": 0,
   "answers_explained": 56,
   "one_row_answers_stating_value": "16/25",
+  "one_row_non_null_answers_stating_value": "16/20",
   "sql_seconds_median": 2.7,
   "sql_seconds_p90": 7.0,
   "total_seconds_median": 4.9,

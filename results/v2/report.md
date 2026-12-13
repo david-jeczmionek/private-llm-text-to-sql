@@ -4,20 +4,21 @@
 
 | Split | n | First attempt | Final | Strict |
 |---|---|---|---|---|
-| dev | 45 | 71.1 % | 73.3 % | 53.3 % |
+| dev | 45 | 68.9 % | 71.1 % | 51.1 % |
 | holdout | 15 | 60.0 % | 60.0 % | 46.7 % |
 
 All questions:
 
 | Metric | Value |
 |---|---|
-| Execution accuracy, first attempt | 68.3 % |
-| Execution accuracy, after self-correction | 70.0 % |
-| Execution accuracy, strict (no extra columns) | 51.7 % |
+| Execution accuracy, first attempt | 66.7 % |
+| Execution accuracy, after self-correction | 68.3 % |
+| Execution accuracy, strict (no extra columns) | 50.0 % |
 | Questions with a query that runs | 93.3 % |
 | Fixed by feeding back the database error | 1 |
 | Answers with a number not found in the result | 2 of 56 |
-| One-row answers that state the value | 23/26 |
+| One-row answers that state the value | 21/26 |
+| Same, results that are not all NULL | 21/23 |
 | SQL time per question, median / p90 | 2.9 s / 7.7 s |
 | Question to answer, median | 4.9 s |
 
@@ -29,7 +30,7 @@ All questions:
 | group_by | 6 | 100.0 % | 100.0 % |
 | ranking | 6 | 83.3 % | 83.3 % |
 | time_series | 4 | 75.0 % | 75.0 % |
-| business_rule | 5 | 80.0 % | 80.0 % |
+| business_rule | 5 | 60.0 % | 60.0 % |
 | join | 5 | 20.0 % | 40.0 % |
 | tickets | 4 | 50.0 % | 50.0 % |
 | multi_step | 4 | 50.0 % | 50.0 % |
@@ -85,6 +86,19 @@ FROM sales_lines
 WHERE strftime('%Y', order_date) = '2025' AND revenue < 0
 ```
 Returned [[None]], expected [[301242.02]]
+
+**q29 (dev, business_rule)** What was the average discount in percent on sold order lines between 24 and 30 November 2025?
+
+```sql
+SELECT ROUND(100.0 * AVG(discount), 2) AS avg_discount_pct
+FROM order_items
+WHERE order_id IN (
+  SELECT order_id
+  FROM orders
+  WHERE order_date BETWEEN '2025-11-24' AND '2025-11-30'
+)
+```
+Returned [[14.97]], expected [[15.01]]
 
 **q30 (dev, join)** How many customers does each account manager have?
 

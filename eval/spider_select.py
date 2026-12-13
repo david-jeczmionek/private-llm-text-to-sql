@@ -3,7 +3,7 @@
 50 questions from each official hardness level (easy, medium, hard, extra), drawn with a fixed
 seed. Equal allocation gives every level the same precision (about +-14 points at n = 50); the
 full-dev accuracy is then estimated by weighting each level by its share of the 1,034 dev
-questions (see eval/spider_stats.py). A proportional draw would put only 32 questions in "extra".
+questions (see eval/stats.py). A proportional draw would put only 32 questions in "extra".
 """
 import argparse
 import json

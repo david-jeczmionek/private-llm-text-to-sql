@@ -1,6 +1,8 @@
 """Small-sample statistics for the benchmark tables: Wilson intervals and a stratified estimate."""
 import math
 
+import numpy as np
+
 Z95 = 1.959964
 
 
@@ -34,3 +36,24 @@ def stratified(k: dict, n: dict, population: dict, z: float = Z95) -> dict:
     se = math.sqrt(var)
     return {"estimate": round(100 * est, 1), "se": round(100 * se, 1),
             "ci95": (round(100 * (est - z * se), 1), round(100 * (est + z * se), 1))}
+
+
+def stratified_bayes(k: dict, n: dict, population: dict, draws: int = 200_000, seed: int = 0) -> tuple[float, float]:
+    """95 % interval, in percent, for accuracy on the whole population from a stratified sample.
+
+    The normal approximation in stratified() gives a stratum with 50 of 50 correct no variance at
+    all, so the interval is too narrow exactly where a model does well. Here each stratum's
+    accuracy gets a Jeffreys posterior Beta(k + 1/2, n - k + 1/2), the N_h - n_h questions that
+    were not sampled are drawn as Binomial(N_h - n_h, p_h), and the interval is the 2.5 and 97.5
+    percentiles of the population share correct. The finite-population correction comes for free:
+    the sampled questions are counted as they are.
+    """
+    if any(not n.get(h) for h in population):
+        return (float("nan"), float("nan"))  # a stratum without a sample (e.g. a --limit run)
+    rng = np.random.default_rng(seed)
+    correct = np.zeros(draws)
+    for h, big_n in population.items():
+        p = rng.beta(k[h] + 0.5, n[h] - k[h] + 0.5, draws)
+        correct += k[h] + rng.binomial(big_n - n[h], p)
+    lo, hi = np.percentile(100 * correct / sum(population.values()), [2.5, 97.5])
+    return (round(float(lo), 1), round(float(hi), 1))

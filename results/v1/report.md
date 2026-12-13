@@ -18,6 +18,7 @@ All questions:
 | Fixed by feeding back the database error | 2 |
 | Answers with a number not found in the result | 0 of 56 |
 | One-row answers that state the value | 16/25 |
+| Same, results that are not all NULL | 16/20 |
 | SQL time per question, median / p90 | 2.7 s / 7.0 s |
 | Question to answer, median | 4.9 s |
 

@@ -8,7 +8,9 @@ from .llm import LLMClient
 def main() -> None:
     if len(sys.argv) < 2:
         sys.exit('usage: python -m t2sql "your question"')
-    out = pipeline.ask(LLMClient(), " ".join(sys.argv[1:]))
+    llm = LLMClient()
+    llm.wait_ready(timeout_s=180)  # scripts/serve_model.sh returns while the model is still loading
+    out = pipeline.ask(llm, " ".join(sys.argv[1:]))
     print(out["sql"], end="\n\n")
     if out["result"]:
         cols, rows = out["result"]["columns"], out["result"]["rows"]

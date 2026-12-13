@@ -61,7 +61,7 @@ def by_hardness() -> Path:
     fig.suptitle("Spider 1.0 dev, 200-question stratified subset, CPU-only 4-bit models, temperature 0",
                  fontsize=10.5, color=TEXT, x=0.01, ha="left")
     fig.text(0.01, 0.01, "'all' weights each level by its share of the 1,034 dev questions. Repo matcher: extra columns "
-             "allowed, numeric tolerance, case-insensitive, row order ignored.", fontsize=7, color=MUTED)
+             "allowed, numbers at the coarser printed precision, case-insensitive, row order ignored.", fontsize=7, color=MUTED)
     fig.tight_layout(rect=(0, 0.1, 1, 0.94))
     out = ROOT / "docs" / "images" / "spider_by_hardness.png"
     fig.savefig(out)
@@ -82,13 +82,14 @@ def errors() -> Path:
             if c:
                 ax.text(c + 0.3, y, str(c), va="center", fontsize=7, color=TEXT)
     ax.set_yticks(range(len(labels)), labels, fontsize=8)
+    ax.set_xlim(0, 1.1 * max(max(v.values()) for v in summary["table"].values()) + 1)
     ax.invert_yaxis()
     ax.set_xlabel("failed questions (of 200)", fontsize=9, color=TEXT)
     _style(ax)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     ax.grid(axis="y", visible=False)
     ax.legend(frameon=False, fontsize=8, loc="lower right")
-    ax.set_title("Why the final query failed the official match (rule-based labels, hand-checked sample)",
+    ax.set_title("Why the final query failed the official match (rule labels, hand labels where read)",
                  fontsize=9, color=TEXT, loc="left")
     fig.tight_layout()
     out = ROOT / "docs" / "images" / "spider_errors.png"

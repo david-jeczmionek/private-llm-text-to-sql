@@ -1,41 +1,49 @@
-tag,dev_index,manual_label,note
-llama-3.2-3b,66,gold ambiguity,"question asks for the first name only, the gold query also returns age; the prediction answers the question"
-llama-3.2-3b,104,join path,"subquery selects cars_data.MakeId, which does not exist and silently binds to the outer car_names.MakeId"
-llama-3.2-3b,110,output shape,"right counts and makers plus an extra Maker column"
-llama-3.2-3b,130,filter/value,"drops the Europe condition (and with it the continents join)"
-llama-3.2-3b,151,syntax/execution error,"cars_data.Maker does not exist in any attempt"
-llama-3.2-3b,167,syntax/execution error,"Horsepower and Cylinders taken from car_names, where they do not exist"
-llama-3.2-3b,176,schema linking,"counts distinct countries of a maker instead of its cars; the IN form would be fine"
-llama-3.2-3b,197,gold ambiguity,"the stored airport name has a trailing space, so the gold query returns no rows"
-llama-3.2-3b,222,schema linking,"groups by the source airport code instead of the destination city"
-llama-3.2-3b,258,schema linking,"NOT IN ... AND NOT IN is equivalent to the gold UNION, but returns City instead of AirportName"
-llama-3.2-3b,439,aggregation/grouping,"MAX(loser_rank) for the highest rank; rank 1 is the highest"
-llama-3.2-3b,447,nesting/set ops,"year = 2013 AND year = 2016 on one row instead of INTERSECT"
-llama-3.2-3b,488,ordering/limit,"= MAX(...) returns the player once per match with that value; gold takes LIMIT 1"
-llama-3.2-3b,537,output shape,"right program plus the count column"
-llama-3.2-3b,581,schema linking,"returns section_name for an invented section_id instead of the description of section h"
-llama-3.2-3b,728,aggregation/grouping,"lists city populations instead of their sum"
-llama-3.2-3b,756,aggregation/grouping,"orders by one country's percentage instead of counting countries per language"
-llama-3.2-3b,856,nesting/set ops,"OR instead of INTERSECT"
-llama-3.2-3b,873,schema linking,"queries Likes with an invented id instead of Highschooler by name"
-llama-3.2-3b,907,gold ambiguity,"'the student with the most likes' can mean most liked (the prediction) or liking the most (the gold)"
-qwen2.5-coder-7b,96,join path,"subquery selects cars_data.MakeId, which does not exist and binds to the outer car_names.MakeId"
-qwen2.5-coder-7b,104,syntax/execution error,"joins on cars_data.MakeId (no such column) in every attempt"
-qwen2.5-coder-7b,142,schema linking,"counts versions in model_list (one row per model) instead of car_names"
-qwen2.5-coder-7b,151,syntax/execution error,"same non-existent cars_data.MakeId join in every attempt"
-qwen2.5-coder-7b,176,schema linking,"counts cars per car_names.MakeId, which is the car id, not the maker"
-qwen2.5-coder-7b,312,gold ambiguity,"three templates tie at 2 documents; LIMIT 1 picks a different one"
-qwen2.5-coder-7b,439,aggregation/grouping,"MAX(loser_rank) for the highest rank; rank 1 is the highest"
-qwen2.5-coder-7b,459,gold ambiguity,"sums tours over all ranking dates; the gold takes the single largest row"
-qwen2.5-coder-7b,460,gold ambiguity,"same question reworded: sum of tours vs the single largest row"
-qwen2.5-coder-7b,464,schema linking,"takes names from players and points from the latest ranking instead of matches.winner_name / winner_rank_points"
-qwen2.5-coder-7b,549,filter/value,"stored value is 'NorthCarolina'; the model writes 'North Carolina' and keeps it after the empty-result repair"
-qwen2.5-coder-7b,561,gold ambiguity,"'all lines' includes line_3, which the gold query leaves out"
-qwen2.5-coder-7b,572,output shape,"right count and enrolment id plus an extra course_id column"
-qwen2.5-coder-7b,576,nesting/set ops,"COUNT(DISTINCT program) > 1 instead of INTERSECT; wrong when a semester has two Master programs"
-qwen2.5-coder-7b,636,nesting/set ops,"NOT IN on channels keeps a country that also has a channel showing the cartoons; gold uses EXCEPT on countries"
-qwen2.5-coder-7b,754,gold ambiguity,"the gold compares with lower-case 'english' and returns no rows (SQLite = is case-sensitive)"
-qwen2.5-coder-7b,765,nesting/set ops,"averages countries where English is an unofficial language instead of NOT IN countries where it is official"
-qwen2.5-coder-7b,773,gold ambiguity,"'greater than any country in Europe' read as greater than the largest; the gold uses the smallest"
-qwen2.5-coder-7b,785,nesting/set ops,"same pattern as 765: IsOfficial = 'F' instead of NOT IN"
-qwen2.5-coder-7b,923,join path,"the Indiana branch joins Treatments, dropping professionals with no treatments"
+tag,dev_index,manual_label,source,note
+llama-3.2-3b,66,gold ambiguity,sample,"question asks for the first name only, the gold query also returns age; the prediction answers the question"
+llama-3.2-3b,104,join path,sample,"subquery selects cars_data.MakeId, which does not exist and silently binds to the outer car_names.MakeId"
+llama-3.2-3b,110,output shape,sample,right counts and makers plus an extra Maker column
+llama-3.2-3b,130,filter/value,sample,drops the Europe condition (and with it the continents join)
+llama-3.2-3b,151,syntax/execution error,sample,cars_data.Maker does not exist in any attempt
+llama-3.2-3b,167,syntax/execution error,sample,"Horsepower and Cylinders taken from car_names, where they do not exist"
+llama-3.2-3b,176,schema linking,sample,counts distinct countries of a maker instead of its cars; the IN form would be fine
+llama-3.2-3b,197,gold ambiguity,sample,"the stored airport name has a trailing space, so the gold query returns no rows"
+llama-3.2-3b,222,schema linking,sample,groups by the source airport code instead of the destination city
+llama-3.2-3b,258,schema linking,sample,"NOT IN ... AND NOT IN is equivalent to the gold UNION, but returns City instead of AirportName"
+llama-3.2-3b,288,gold ambiguity,targeted,"LEFT JOIN keeps the 3 shops with no employees, as 'for each shop' asks; the gold's inner join drops them"
+llama-3.2-3b,312,gold ambiguity,targeted,three templates tie at 2 documents; LIMIT 1 picks a different one (the extra join to Ref_Template_Types changes nothing)
+llama-3.2-3b,439,aggregation/grouping,sample,MAX(loser_rank) for the highest rank; rank 1 is the highest
+llama-3.2-3b,447,nesting/set ops,sample,year = 2013 AND year = 2016 on one row instead of INTERSECT
+llama-3.2-3b,488,ordering/limit,sample,= MAX(...) returns the player once per match with that value; gold takes LIMIT 1
+llama-3.2-3b,537,output shape,sample,right program plus the count column
+llama-3.2-3b,561,output shape,targeted,"includes line_3 as asked (the gold leaves it out), but also city, postcode, state, country and other details"
+llama-3.2-3b,581,schema linking,sample,returns section_name for an invented section_id instead of the description of section h
+llama-3.2-3b,728,aggregation/grouping,sample,lists city populations instead of their sum
+llama-3.2-3b,754,gold ambiguity,targeted,same reading and same 48 rows as Qwen; the gold compares with lower-case 'english' and returns no rows
+llama-3.2-3b,756,aggregation/grouping,sample,orders by one country's percentage instead of counting countries per language
+llama-3.2-3b,773,gold ambiguity,targeted,"reads 'any' as the largest, as Qwen does, which returns no rows (Russia is in Europe); the gold uses the smallest. Also adds a SurfaceArea column"
+llama-3.2-3b,856,nesting/set ops,sample,OR instead of INTERSECT
+llama-3.2-3b,873,schema linking,sample,queries Likes with an invented id instead of Highschooler by name
+llama-3.2-3b,907,gold ambiguity,sample,'the student with the most likes' can mean most liked (the prediction) or liking the most (the gold)
+llama-3.2-3b,960,gold ambiguity,targeted,MIN(age) for the youngest dog; the gold takes max(age)
+qwen2.5-coder-7b,66,gold ambiguity,targeted,"question asks for the first name only, the gold query also returns age; the first names match"
+qwen2.5-coder-7b,96,join path,sample,"subquery selects cars_data.MakeId, which does not exist and binds to the outer car_names.MakeId"
+qwen2.5-coder-7b,104,syntax/execution error,sample,joins on cars_data.MakeId (no such column) in every attempt
+qwen2.5-coder-7b,142,schema linking,sample,counts versions in model_list (one row per model) instead of car_names
+qwen2.5-coder-7b,151,syntax/execution error,sample,same non-existent cars_data.MakeId join in every attempt
+qwen2.5-coder-7b,176,schema linking,sample,"counts cars per car_names.MakeId, which is the car id, not the maker"
+qwen2.5-coder-7b,312,gold ambiguity,sample,three templates tie at 2 documents; LIMIT 1 picks a different one
+qwen2.5-coder-7b,439,aggregation/grouping,sample,MAX(loser_rank) for the highest rank; rank 1 is the highest
+qwen2.5-coder-7b,459,gold ambiguity,sample,sums tours over all ranking dates; the gold takes the single largest row
+qwen2.5-coder-7b,460,gold ambiguity,sample,same question reworded: sum of tours vs the single largest row
+qwen2.5-coder-7b,464,schema linking,sample,takes names from players and points from the latest ranking instead of matches.winner_name / winner_rank_points
+qwen2.5-coder-7b,549,filter/value,sample,stored value is 'NorthCarolina'; the model writes 'North Carolina' and keeps it after the empty-result repair
+qwen2.5-coder-7b,561,gold ambiguity,sample,"'all lines' includes line_3, which the gold query leaves out"
+qwen2.5-coder-7b,572,output shape,sample,right count and enrolment id plus an extra course_id column
+qwen2.5-coder-7b,576,nesting/set ops,sample,COUNT(DISTINCT program) > 1 instead of INTERSECT; wrong when a semester has two Master programs
+qwen2.5-coder-7b,636,nesting/set ops,sample,NOT IN on channels keeps a country that also has a channel showing the cartoons; gold uses EXCEPT on countries
+qwen2.5-coder-7b,754,gold ambiguity,sample,the gold compares with lower-case 'english' and returns no rows (SQLite = is case-sensitive)
+qwen2.5-coder-7b,765,nesting/set ops,sample,averages countries where English is an unofficial language instead of NOT IN countries where it is official
+qwen2.5-coder-7b,773,gold ambiguity,sample,'greater than any country in Europe' read as greater than the largest; the gold uses the smallest
+qwen2.5-coder-7b,785,nesting/set ops,sample,same pattern as 765: IsOfficial = 'F' instead of NOT IN
+qwen2.5-coder-7b,923,join path,sample,"the Indiana branch joins Treatments, dropping professionals with no treatments"
+qwen2.5-coder-7b,960,gold ambiguity,targeted,"youngest dog by the latest date_of_birth; the gold takes max(age), and age and date_of_birth disagree in this database"
