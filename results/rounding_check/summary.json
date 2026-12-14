@@ -1,0 +1,214 @@
+{
+  "benchmark_v1": {
+    "questions": 60,
+    "questions_with_any_difference": 0,
+    "verdicts_changed": 0,
+    "details": []
+  },
+  "benchmark_v2": {
+    "questions": 60,
+    "questions_with_any_difference": 0,
+    "verdicts_changed": 0,
+    "details": []
+  },
+  "spider_llama-3.2-3b": {
+    "questions": 200,
+    "questions_with_any_difference": 9,
+    "verdicts_changed": 0,
+    "details": [
+      {
+        "dev_index": 135,
+        "db_id": "car_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 921,
+        "db_id": "dog_kennels",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 986,
+        "db_id": "dog_kennels",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 914,
+        "db_id": "network_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 85,
+        "db_id": "pets_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 724,
+        "db_id": "world_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 765,
+        "db_id": "world_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 798,
+        "db_id": "world_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 438,
+        "db_id": "wta_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      }
+    ]
+  },
+  "spider_qwen2.5-coder-7b": {
+    "questions": 200,
+    "questions_with_any_difference": 9,
+    "verdicts_changed": 0,
+    "details": [
+      {
+        "dev_index": 135,
+        "db_id": "car_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 921,
+        "db_id": "dog_kennels",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 986,
+        "db_id": "dog_kennels",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 914,
+        "db_id": "network_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 85,
+        "db_id": "pets_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 724,
+        "db_id": "world_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 765,
+        "db_id": "world_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 798,
+        "db_id": "world_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      },
+      {
+        "dev_index": 438,
+        "db_id": "wta_1",
+        "gold_rows_differ": true,
+        "pred_rows_differ": [
+          "first",
+          "retry",
+          "repair"
+        ],
+        "verdict_changed": []
+      }
+    ]
+  }
+}

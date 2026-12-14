@@ -73,3 +73,10 @@ def test_ordered_questions_check_order():
 
 def test_text_vs_number_not_equal():
     assert not values_equal("2025", 2025)
+
+
+def test_text_matching_is_case_insensitive_and_trimmed():
+    cols = ["name"]
+    gold = {"columns": cols, "rows": [["Nordics"]]}
+    assert results_match(gold, {"columns": cols, "rows": [["  NORDICS "]]})
+    assert not results_match(gold, {"columns": cols, "rows": [["Benelux"]]})

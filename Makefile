@@ -1,21 +1,30 @@
-# `make test` runs the fast tests. `make benchmark` reproduces the 60-question results: builds the
+# `make venv` creates .venv (Python 3.11) and installs requirements.txt. `make test` runs the fast tests. `make benchmark` reproduces the 60-question results: builds the
 # demo database, serves Llama 3.2 3B, runs prompts v1 and v2 and redraws the figure. `make spider`
 # reproduces the Spider section: downloads Spider and the official scorer, serves each model in
 # turn, runs the 200-question subset, scores it with the official CLI, and rebuilds the error
 # taxonomy and figures. `make rescore` recomputes every score from the saved queries, no model.
 PY ?= .venv/bin/python
+PYTHON3 ?= python3.11
 HARDWARE ?= $(shell uname -sm)
 BENCH_THREADS ?= 8
 SPIDER_THREADS ?= 4
 SPIDER_MODELS ?= llama-3.2-3b qwen2.5-coder-7b
 export LLM_URL ?= http://127.0.0.1:8081
 
-.PHONY: all test data benchmark rescore spider-data spider spider-report
+.PHONY: all venv test rounding-check data benchmark rescore spider-data spider spider-report
 
 all: test benchmark spider
 
+venv:
+	$(PYTHON3) -m venv .venv
+	$(PY) -m pip install -r requirements.txt
+
 test:
 	$(PY) -m pytest -q
+
+# Needs data/company.db (make data) and, for the Spider part, the Spider data (make spider-data).
+rounding-check:
+	$(PY) -m eval.rounding_check
 
 data:
 	$(PY) -m t2sql.seed

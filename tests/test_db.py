@@ -65,3 +65,23 @@ def test_results_capped():
 def test_schema_prompt_has_business_rules():
     text = db.schema_prompt()
     assert "VIEW sales_lines" in text and "revenue excludes cancelled and returned" in text
+
+
+def test_pragma_denied_by_authorizer(tmp_path):
+    conn = db.connect_readonly(db.ensure_db())
+    with pytest.raises(db.QueryError, match="not authorized"):
+        db.execute(conn, "PRAGMA table_info(customers)")
+    conn.close()
+
+
+def test_execute_rounds_floats_to_two_decimals():
+    """results_match only ever sees 2-decimal floats; integers and text are untouched."""
+    conn = sqlite3.connect(":memory:")
+    out = db.execute(conn, "SELECT 1.23456, 2.0, 7, 'x', 0.004, 0.005, NULL")
+    assert out["rows"] == [[1.23, 2.0, 7, "x", 0.0, 0.01, None]]
+    old = db.FLOAT_DECIMALS
+    try:
+        db.FLOAT_DECIMALS = 6
+        assert db.execute(conn, "SELECT 1.23456789")["rows"] == [[1.234568]]
+    finally:
+        db.FLOAT_DECIMALS = old

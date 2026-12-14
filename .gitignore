@@ -5,3 +5,6 @@ __pycache__/
 data/
 *.gguf
 .env
+weights/
+checkpoints/
+.DS_Store

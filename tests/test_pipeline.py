@@ -85,3 +85,23 @@ def test_states_result_needs_the_number_at_its_printed_precision():
     assert not states_result("Mateo Schmidt, with EUR 2,049,224.43.", ["Mateo Schmidt", 3049224.43])
     assert states_result("Mateo Schmidt, with EUR 3,049,224.43.", ["Mateo Schmidt", 3049224.43])
     assert states_result("The top region is Nordics.", ["Nordics"])
+
+
+def test_states_result_row_without_numbers_matches_text_case_insensitively():
+    from eval.run_eval import states_result
+    assert states_result("the top region is NORDICS.", ["Nordics"])
+    assert states_result("Top: nordics", [" Nordics ", None])
+    assert not states_result("The top region is Benelux.", ["Nordics"])
+    assert not states_result("Anything at all.", [None, ""])
+
+
+def test_number_check_exempts_small_and_year_like_integers_only():
+    result = {"columns": ["n"], "rows": [[999.5]], "truncated": False}
+    flag = lambda text: pipeline.unverified_numbers(text, result, "", "")
+    assert flag("There were 12 of them.") == []        # <= 12
+    assert flag("There were 13 of them.") == ["13"]
+    assert flag("In 1990 and 2100.") == []             # year-like
+    assert flag("In 1989.") == ["1989"]
+    assert flag("In 2101.") == ["2101"]
+    assert flag("About 2.5 of them.") == ["2.5"]       # not an integer
+    assert flag("About 999.5 of them.") == []

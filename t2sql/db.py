@@ -23,6 +23,9 @@ from . import seed
 DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "company.db"))
 MAX_ROWS = 200
 TIMEOUT_S = 5.0
+# execute() rounds every float it returns to this many decimals, for the model and for the gold
+# query alike. Set T2SQL_FLOAT_DECIMALS=6 to measure how much the rounding matters (results/rounding_check).
+FLOAT_DECIMALS = int(os.environ.get("T2SQL_FLOAT_DECIMALS", "2"))
 
 _ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
 _local = threading.local()
@@ -152,7 +155,7 @@ def execute(conn: sqlite3.Connection, sql: str, max_rows: int = MAX_ROWS, timeou
         conn.set_progress_handler(None, 0)
     return {
         "columns": columns,
-        "rows": [[round(v, 2) if isinstance(v, float) else v for v in r] for r in rows[:max_rows]],
+        "rows": [[round(v, FLOAT_DECIMALS) if isinstance(v, float) else v for v in r] for r in rows[:max_rows]],
         "truncated": len(rows) > max_rows,
     }
 

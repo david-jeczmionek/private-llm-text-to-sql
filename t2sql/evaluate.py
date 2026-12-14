@@ -15,6 +15,10 @@ whole-number value from absorbing up to 0.5 of difference on a small number (15.
 Examples: 41.47 vs 41.5 match (41.47 rounds to 41.5), 15.01 vs 14.97 do not, 9737370.3 vs
 9737370.0 match (whole euros). A value whose last decimal is 0 (15.10 is stored as 15.1) is read
 at the coarser precision. Integers (counts) must match exactly.
+
+Rounding before the comparison: db.execute rounds every float in a result to 2 decimals (the
+gold query's and the model's), so results_match sees 2-decimal values and a difference below
+0.005 is invisible to it. results/rounding_check compares this with 6 decimals.
 """
 import math
 from decimal import Decimal
