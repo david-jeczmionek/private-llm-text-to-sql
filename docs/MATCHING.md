@@ -1,0 +1,20 @@
+# Matching rule and rounding
+
+**Matching rule** ([`t2sql/evaluate.py`](t2sql/evaluate.py)). Both queries run on the same
+database and their results are compared as a multiset of rows. Column names, column order and
+row order are ignored. Numbers are compared at the coarser of the two printed precisions: with d
+the smaller number of decimals, they match when they differ by at most half a unit in the d-th
+decimal (and never by more than max(0.051, 0.01% of the value)). So `ROUND(x, 1)` and
+`ROUND(x, 2)` of the same x agree (41.5 and 41.47), a total rounded to whole euros agrees with
+the exact one, but 15.01 and 14.97 do not. A value with a trailing zero (15.10 is stored as 15.1)
+is read at the coarser precision. Counts must match exactly. Gold queries return only the
+columns the question asks for (for "top 5 products", the product names), and the model may
+return extra columns, such as the revenue next to each product. The strict score, which allows
+no extra columns, is reported as well.
+
+**Rounding before the comparison.** `db.execute` rounds every float in a result to 2 decimals,
+for the gold query and the model's query alike, so the matcher never sees a difference below
+0.005. Re-running every saved query with 6 decimals ([`results/rounding_check`](results/rounding_check/summary.json),
+`make rounding-check`) changes no result on the 60-question benchmark (v1 and v2) and changes
+the rows of 9 Spider questions per model in the third decimal or later, and no verdict changes
+for either model. `tests/test_db.py` pins the 2-decimal rounding.

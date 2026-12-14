@@ -17,10 +17,10 @@ No question, schema or result leaves the machine.
 
 *Left: dev accuracy per question category. Right: overall; v2 helps on the dev questions and does not move the held-out score.*
 
-Llama 3.2 3B Instruct, Q4_K_M (2.0 GB), llama.cpp in Docker on an Apple M3 Pro, 8 CPU threads,
-no GPU, temperature 0. 60 questions: 45 **dev** questions used for the error analysis and 15
-**held-out** questions written afterwards. CPU = central processing unit. Full per-question output is in
-
+**Demo database benchmark.** Llama 3.2 3B Instruct, Q4_K_M (2.0 GB), llama.cpp in Docker on an
+Apple M3 Pro, 8 CPU threads (central processing unit), no GPU, temperature 0. 60 questions: 45
+**dev** questions used for the error analysis and 15 **held-out** questions written afterwards.
+Per-question output is in [`results/v1/`](results/v1/) and [`results/v2/`](results/v2/).
 
 | | v1: initial prompt | v2: after error analysis |
 |---|---|---|
@@ -34,12 +34,12 @@ no GPU, temperature 0. 60 questions: 45 **dev** questions used for the error ana
 | SQL time per question, median / p90 | 2.7 s / 7.0 s | 2.9 s / 7.7 s |
 | Question to answer, median | 4.9 s | 4.9 s |
 
-**What the numbers say**
-
-Spider 1.0 dev, 200-question subset (20 databases, 50 questions per official hardness level),
-CPU only, 4 threads, temperature 0, 4-bit GGUF models. Full analysis in
+**Spider 1.0 dev, 200-question subset** (20 databases, 50 questions per official hardness
+level), CPU only, 4 threads, temperature 0, 4-bit GGUF models. Full analysis in
 [docs/SPIDER.md](docs/SPIDER.md); raw output in [`results/spider/`](results/spider/).
 
+| | Llama 3.2 3B | Qwen2.5-Coder 7B |
+|---|---|---|
 | **Official execution match, final** (weighted to the dev mix, 95% confidence interval, CI) | **70.4%** (64.1–75.2) | **90.4%** (86.8–92.3) |
 | Official execution match, first attempt (weighted) | 66.4% | 87.3% |
 | Final, correct of 50: easy / medium / hard / extra | 43 / 40 / 30 / 16 | 49 / 50 / 41 / 31 |
@@ -54,10 +54,9 @@ CPU only, 4 threads, temperature 0, 4-bit GGUF models. Full analysis in
 | Wall time for the 200 questions | 20 min | 58 min |
 
 "First attempt" is the first query the model wrote; "final" is after up to three attempts and
-the empty-result repair round.
-
-"Weighted to the dev mix" re-weights the four hardness levels to their share of the full dev
-set (248 / 446 / 174 / 166 of 1,034 questions), so it estimates accuracy on all of Spider dev;
+the empty-result repair round. "Weighted to the dev mix" re-weights the four hardness levels to
+their share of the full dev set (248 / 446 / 174 / 166 of 1,034 questions), so it estimates
+accuracy on all of Spider dev.
 
 ![Spider execution accuracy by hardness, Llama 3.2 3B vs Qwen2.5-Coder 7B](docs/images/spider_by_hardness.png)
 
@@ -86,18 +85,10 @@ set (248 / 446 / 174 / 166 of 1,034 questions), so it estimates accuracy on all 
   3,049,224.43 became 2,049,224.43, and 1,287,656.87 became 1,288,656.87. Both were flagged. v1
   made no such error on these two questions, so the one-row format may cost some copying accuracy.
 
-**Where v2 still fails** (19 of 60, one row per question in
-[`results/v2/failures.csv`](results/v2/failures.csv)):
-
-| Failure | n | Example |
-|---|---|---|
-| Uses the `sales_lines` view where the raw tables are needed (order status, customers without sales) | 5 | counts customers with no order via `sales_lines`, so a customer whose only order was cancelled counts as never having ordered |
-| Uses the raw tables where `sales_lines` is needed | 1 | averages the discount over all `order_items` lines, cancelled and returned ones included: 14.97% against 15.01% |
-| Date arithmetic without `julianday` | 4 | `AVG(resolved_at - opened_at)`: SQLite subtracts the leading year digits, so the average is about 0 hours |
-| Joins on the raw tables (self-join, wrong key) | 2 | joins on `e.account_manager_id`, a column that does not exist, and fails all three attempts |
-| Wrong grain or formula | 2 | average order value as `AVG(revenue)` over order lines |
-| Multi-step growth with window functions | 2 | `LAG()` over months when asked for a year-over-year figure |
-| Adds or drops a filter | 3 | adds "this year" because a prompt example does; `status = 'shipped'` for shipped 2025 orders, which by now are all delivered (or returned) |
+**Where v2 still fails:** 19 of 60 questions, in seven classes (the largest: the `sales_lines`
+view used where the raw tables are needed, 5 questions; date arithmetic without `julianday`, 4).
+Table with examples in [docs/V2_FAILURES.md](docs/V2_FAILURES.md); one row per question in
+[`results/v2/failures.csv`](results/v2/failures.csv).
 
 The next step is to move this knowledge out of the prompt and into the schema, which a small
 model cannot ignore: a view of orders with `status` and `days_to_ship`, and a tickets view with
@@ -176,23 +167,12 @@ categories, no follow-up) were written after the v1 error analysis and are used 
 [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 **Matching rule** ([`t2sql/evaluate.py`](t2sql/evaluate.py)). Both queries run on the same
-database and their results are compared as a multiset of rows. Column names, column order and
-row order are ignored. Numbers are compared at the coarser of the two printed precisions: with d
-the smaller number of decimals, they match when they differ by at most half a unit in the d-th
-decimal (and never by more than max(0.051, 0.01% of the value)). So `ROUND(x, 1)` and
-`ROUND(x, 2)` of the same x agree (41.5 and 41.47), a total rounded to whole euros agrees with
-the exact one, but 15.01 and 14.97 do not. A value with a trailing zero (15.10 is stored as 15.1)
-is read at the coarser precision. Counts must match exactly. Gold queries return only the
-columns the question asks for (for "top 5 products", the product names), and the model may
-return extra columns, such as the revenue next to each product. The strict score, which allows
-no extra columns, is reported as well.
-
-**Rounding before the comparison.** `db.execute` rounds every float in a result to 2 decimals,
-for the gold query and the model's query alike, so the matcher never sees a difference below
-0.005. Re-running every saved query with 6 decimals ([`results/rounding_check`](results/rounding_check/summary.json),
-`make rounding-check`) changes no result on the 60-question benchmark (v1 and v2) and changes
-the rows of 9 Spider questions per model in the third decimal or later, and no verdict changes
-for either model. `tests/test_db.py` pins the 2-decimal rounding.
+database and their results are compared as a multiset of rows; column names, column order and
+row order are ignored, and numbers are compared at the coarser of the two printed precisions
+(41.5 and 41.47 agree, 15.01 and 14.97 do not). Counts must match exactly. The model may return
+extra columns; the strict score allows none. `db.execute` rounds floats to 2 decimals before
+the comparison; `make rounding-check` shows that 6 decimals change no verdict. Full rule and
+rounding check in [docs/MATCHING.md](docs/MATCHING.md).
 
 None of the four worked examples in the prompt is a benchmark question, but dev q38 ("Average
 satisfaction score by ticket priority") differs from the fourth ("by ticket category") by one
@@ -207,94 +187,110 @@ taxonomy are described in [docs/SPIDER.md](docs/SPIDER.md).
 
 ## Validation
 
-`make test` runs 73 tests with no model and no Spider download (the Spider code runs on a tiny
-fixture database; the test that needs the official scripts skips itself when they are absent).
-They cover:
+`make test` runs 73 tests (72 pass, 1 skips unless the official Spider scorer is downloaded) with
+no model and no Spider download; the Spider code runs on a tiny fixture database. They cover:
 
-- **Read-only guarantees** ([`tests/test_db.py`](tests/test_db.py)): a write with the authorizer
-  off, a `DELETE` hidden inside a CTE (stopped by the authorizer), a `PRAGMA` (denied), a second
-  statement, an endless recursive query, the row cap, and the 2-decimal rounding of floats.
+- **Read-only guarantees** ([`tests/test_db.py`](tests/test_db.py)): writes, a `DELETE` hidden in
+  a CTE, `PRAGMA`, a second statement, an endless recursive query, the row cap, 2-decimal rounding.
 - **Matching rule** ([`tests/test_evaluate.py`](tests/test_evaluate.py)): printed-precision
-  tolerance, exact counts, extra columns, case-insensitive text.
+  tolerance, exact counts, extra columns.
 - **Pipeline logic** ([`tests/test_pipeline.py`](tests/test_pipeline.py)): self-correction, empty
-  results answered in code, the number check and its exemption (integers up to 12, years 1990 to
-  2100), and `states_result` for rows with and without numbers.
+  results answered in code, the number check and its exemptions.
 - **Gold queries** ([`tests/test_gold.py`](tests/test_gold.py)): every gold query runs and
   returns rows on the seeded database.
 - **Spider code** ([`tests/test_spider.py`](tests/test_spider.py)): prompt, repair round,
   sampling, intervals, taxonomy rules.
 
-Beyond the unit tests:
-
-- `make rescore` recomputes every score in `results/` from the saved queries without a model; on
-  a fresh clone it reproduces every file under `results/` and `docs/images/` unchanged.
-- The official Spider scorer was run two ways (inside the runner and through its own command
-  line) and agrees on every question for both models (`results/spider/*/official_cli.json`).
-- Rounding: see "Rounding before the comparison" above.
+Beyond the unit tests: `make rescore` recomputes every score in `results/` from the saved
+queries and reproduces every file unchanged (checked on a fresh clone). The official Spider
+scorer was run inside the runner and through its own command line and agrees on every question
+for both models (`results/spider/*/official_cli.json`). The rounding check is described above.
 
 ## Quick start
+
+**Prerequisites.** Python 3.11 (CI and the committed results use 3.11; the default `python3` on
+macOS is often older, so `make venv` calls `python3.11`, or pass `PYTHON3=/path/to/python3.11`).
+Tested on macOS (Apple M3 Pro) and Ubuntu (CI). `make test` and `make rescore-benchmark` need no
+model, no Docker and no credentials, and about 100 MB of disk for the virtual environment.
+Running a model needs Docker, `curl` and `shasum`, 2.0 GB (Llama 3.2 3B) or 4.7 GB (Qwen2.5-Coder
+7B) of disk, and a Docker memory limit above the model size. No GPU, no account, no API key. The
+Spider part needs a further 206 MB download (884 MB unpacked).
 
 ```bash
 git clone https://github.com/david-jeczmionek/private-llm-text-to-sql.git
 cd private-llm-text-to-sql
-make venv && source .venv/bin/activate    # python3.11 -m venv .venv, then pip install -r requirements.txt
-python -m t2sql.seed                 # builds data/company.db
-make test                            # 73 tests, no model needed (Spider code runs on a tiny fixture DB)
+make venv                      # .venv with Python 3.11 and requirements.txt
+source .venv/bin/activate
+python -m t2sql.seed           # builds data/company.db (about 1 s)
+make test                      # 72 pass, 1 skips (needs the Spider scorer); about 6 s, no model
+make rescore-benchmark         # recomputes the 60-question scores from the saved queries; about 6 s
+git status --short             # empty: every file under results/ and docs/images/ is reproduced
 ```
 
-Serve the model (downloads the 2.0 GB GGUF once, checks its SHA-256, starts llama.cpp's
-`llama-server` in Docker on `127.0.0.1:8081`):
+### Reproducing the results
+
+| Result | Command | Time | Needs |
+|---|---|---|---|
+| Unit tests (73) | `make test` | 6 s | nothing |
+| 60-question tables and figure, from saved queries | `make rescore-benchmark` | 6 s | nothing |
+| Spider tables, official scorer, taxonomy, figures, from saved queries | `make venv-spider && make spider-data && make rescore` | 40 s plus the download | 206 MB Spider download |
+| Rounding check | `make rounding-check` | seconds | Spider data (`make spider-data`) |
+| 60-question benchmark, new model run (v1 and v2) | `make benchmark` | about 5 min per prompt (60 questions at about 5 s) | Docker, 2.0 GB model |
+| Spider run, both models | `make spider` | 20 min (Llama 3.2 3B) and 58 min (Qwen2.5-Coder 7B) | Docker, 2.0 GB and 4.7 GB models, Spider data |
+| Everything | `make all` | about 1.5 hours | all of the above |
+
+`make rescore` re-executes the saved queries, so it checks the scoring code against the committed
+`records.jsonl` files. A new model run gives new records: llama.cpp does not guarantee
+bit-identical output (see Limitations), so expect scores within the sampling interval, not equal.
+Times for the model runs come from `wall_seconds` in `results/spider/*/summary.json` and from the
+median question time in `results/v2/summary.json`; the `rescore` times were measured on an
+Apple M3 Pro with 3 threads.
+
+### Serve a model
 
 ```bash
-./scripts/serve_model.sh
+./scripts/serve_model.sh       # downloads the GGUF once, checks its SHA-256, starts llama-server
 ```
 
-Any OpenAI-compatible server works (Ollama, vLLM, a native `llama-server` build); point
-`LLM_URL` and `MODEL` at it.
+This fetches `Llama-3.2-3B-Instruct-Q4_K_M.gguf` (2.0 GB) from Hugging Face into
+`~/models/llama-3.2-3b/`, verifies it against the SHA-256 in the script, and runs the pinned
+`ghcr.io/ggml-org/llama.cpp` image in a container named `t2sql-llm` on `127.0.0.1:8081`. Stop it
+with `docker stop t2sql-llm`. `MODEL_NAME=qwen2.5-coder-7b` selects the 7B model;
+`THREADS=4 CPUS=4` limits CPU use; `MODEL_DIR` moves the download. Any OpenAI-compatible server
+works (Ollama, vLLM, a native `llama-server` build): point `LLM_URL` (default
+`http://127.0.0.1:8081`) and `MODEL` at it.
 
-Ask a question:
+### Ask a question, run the API
 
 ```bash
 python -m t2sql "Which 5 customers have generated the most revenue overall?"
-```
-
-Run the API:
-
-```bash
 uvicorn t2sql.app:app --port 8000
 curl -s localhost:8000/ask -H 'Content-Type: application/json' \
      -d '{"question": "Revenue by region in 2026"}'
 ```
 
-Run the evaluation (writes `results/<prompt>/summary.json`, `records.jsonl` and `report.md`),
-then compare the prompt versions:
+### Run the evaluations step by step
 
 ```bash
-python -m eval.run_eval --prompt v1 --hardware "your machine"
-python -m eval.run_eval --prompt v2 --hardware "your machine"
-python -m eval.plot
+python -m eval.run_eval --prompt v1 --hardware "your machine"   # results/v1/
+python -m eval.run_eval --prompt v2 --hardware "your machine"   # results/v2/
+python -m eval.plot                                             # docs/images/accuracy_v1_v2.png
 ```
 
-`make benchmark` does the same in one step (seed, serve the model, both runs, figure, stop the
-container). `make rescore` recomputes every score in `results/` from the saved queries without a
-model (the Spider part needs `requirements-spider.txt` and `./scripts/download_spider.sh` first);
-on a fresh clone it reproduces every file under `results/` and `docs/images/` unchanged.
-
-Run the Spider evaluation (downloads Spider 1.0 and the official scorer, about 206 MB plus 884
-MB unpacked, into `~/data/private-llm-text-to-sql/`, outside the repository):
+Note that these overwrite the committed `results/v1` and `results/v2`; work in a copy of the
+repository if you want to keep the originals.
 
 ```bash
-pip install -r requirements-spider.txt
-./scripts/download_spider.sh                # uses $PYTHON (default: python) for gdown
+make venv-spider                                    # nltk, sqlparse, gdown
+make spider-data                                    # Spider 1.0 and the official scorer, into ~/data/private-llm-text-to-sql/ (override with SPIDER_DATA)
 MODEL_NAME=qwen2.5-coder-7b THREADS=4 CPUS=4 ./scripts/serve_model.sh   # or llama-3.2-3b
-python -m eval.run_spider --tag qwen2.5-coder-7b       # results/spider/<tag>/
+python -m eval.run_spider --tag qwen2.5-coder-7b    # results/spider/<tag>/
 python -m eval.spider_official_cli --tag qwen2.5-coder-7b
 python -m eval.spider_taxonomy && python -m eval.spider_plot
 ```
 
-`make spider` runs all of it for both models, and `make all` runs the tests, the benchmark and
-Spider. `eval/spider_select.py` rebuilds the subset list (it is committed, so this is only needed
-to check it).
+The Spider commands overwrite `results/spider/<tag>/` as well. `eval/spider_select.py` rebuilds
+the subset list (it is committed, so this is only needed to check it).
 
 ## Repository layout
 
@@ -322,11 +318,10 @@ eval/
 results/v1, v2/     the runs reported above, every question with the model's SQL; v2/failures.csv
 results/spider/     Spider runs per model, official CLI output, error taxonomy
 results/rounding_check/  effect of db.execute's 2-decimal rounding on every verdict
-docs/SPIDER.md      the Spider analysis in full
+docs/            SPIDER.md (Spider analysis), BENCHMARK.md, MATCHING.md, V2_FAILURES.md
 scripts/serve_model.sh       pinned model download and llama-server in Docker
 scripts/download_spider.sh   Spider 1.0 and the official scorer, checked against SHA-256
-tests/              73 tests: read-only guarantees, matching rule, pipeline logic, gold queries,
-                    Spider prompt, repair round, sampling, intervals, taxonomy rules
+tests/              73 tests (see Validation)
 ```
 
 ## Limitations
