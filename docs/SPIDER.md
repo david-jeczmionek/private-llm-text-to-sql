@@ -11,7 +11,7 @@ temperature 0, 4-bit GGUF models.
 
 | | Llama 3.2 3B | Qwen2.5-Coder 7B |
 |---|---|---|
-| **Official execution match, final** (weighted to the dev mix, 95% CI) | **70.4%** (64.1–75.2) | **90.4%** (86.8–92.3) |
+| **Official execution match, final** (weighted to the dev mix, 95% interval) | **70.4%** (64.1–75.2) | **90.4%** (86.8–92.3) |
 | Official execution match, first attempt (weighted) | 66.4% | 87.3% |
 | Final, correct of 50: easy / medium / hard / extra | 43 / 40 / 30 / 16 | 49 / 50 / 41 / 31 |
 | Final, plain mean over the 200 questions | 64.5% | 85.5% |

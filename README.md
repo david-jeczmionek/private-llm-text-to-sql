@@ -18,7 +18,7 @@ No question, schema or result leaves the machine.
 *Left: dev accuracy per question category. Right: overall; v2 helps on the dev questions and does not move the held-out score.*
 
 **Demo database benchmark.** Llama 3.2 3B Instruct, Q4_K_M (2.0 GB), llama.cpp in Docker on an
-Apple M3 Pro, 8 CPU threads (central processing unit), no GPU, temperature 0. 60 questions: 45
+Apple M3 Pro, 8 CPU threads, no GPU, temperature 0. 60 questions: 45
 **dev** questions used for the error analysis and 15 **held-out** questions written afterwards.
 Per-question output is in [`results/v1/`](results/v1/) and [`results/v2/`](results/v2/).
 
@@ -40,7 +40,7 @@ level), CPU only, 4 threads, temperature 0, 4-bit GGUF models. Full analysis in
 
 | | Llama 3.2 3B | Qwen2.5-Coder 7B |
 |---|---|---|
-| **Official execution match, final** (weighted to the dev mix, 95% confidence interval, CI) | **70.4%** (64.1–75.2) | **90.4%** (86.8–92.3) |
+| **Official execution match, final** (weighted to the dev mix, 95% interval) | **70.4%** (64.1–75.2) | **90.4%** (86.8–92.3) |
 | Official execution match, first attempt (weighted) | 66.4% | 87.3% |
 | Final, correct of 50: easy / medium / hard / extra | 43 / 40 / 30 / 16 | 49 / 50 / 41 / 31 |
 | Final, plain mean over the 200 questions | 64.5% | 85.5% |
@@ -56,7 +56,8 @@ level), CPU only, 4 threads, temperature 0, 4-bit GGUF models. Full analysis in
 "First attempt" is the first query the model wrote; "final" is after up to three attempts and
 the empty-result repair round. "Weighted to the dev mix" re-weights the four hardness levels to
 their share of the full dev set (248 / 446 / 174 / 166 of 1,034 questions), so it estimates
-accuracy on all of Spider dev.
+accuracy on all of Spider dev. Its interval is Bayesian (a Jeffreys posterior per hardness level;
+details in [docs/SPIDER.md](docs/SPIDER.md)).
 
 ![Spider execution accuracy by hardness, Llama 3.2 3B vs Qwen2.5-Coder 7B](docs/images/spider_by_hardness.png)
 
@@ -216,7 +217,7 @@ for both models (`results/spider/*/official_cli.json`). The rounding check is de
 **Prerequisites.** Python 3.11 (CI and the committed results use 3.11; the default `python3` on
 macOS is often older, so `make venv` calls `python3.11`, or pass `PYTHON3=/path/to/python3.11`).
 Tested on macOS (Apple M3 Pro) and Ubuntu (CI). `make test` and `make rescore-benchmark` need no
-model, no Docker and no credentials, and about 100 MB of disk for the virtual environment.
+model, no Docker and no credentials.
 Running a model needs Docker, `curl` and `shasum`, 2.0 GB (Llama 3.2 3B) or 4.7 GB (Qwen2.5-Coder
 7B) of disk, and a Docker memory limit above the model size. No GPU, no account, no API key. The
 Spider part needs a further 206 MB download (884 MB unpacked).
@@ -226,9 +227,9 @@ git clone https://github.com/david-jeczmionek/private-llm-text-to-sql.git
 cd private-llm-text-to-sql
 make venv                      # .venv with Python 3.11 and requirements.txt
 source .venv/bin/activate
-python -m t2sql.seed           # builds data/company.db (about 1 s)
+python -m t2sql.seed           # builds data/company.db
 make test                      # no model needed; one test skips without the Spider scorer
-make rescore-benchmark         # recomputes the 60-question scores from the saved queries; about 6 s
+make rescore-benchmark         # recomputes the 60-question scores from the saved queries
 make venv-dev && make lint     # optional: ruff check and format check
 git status --short             # empty: every file under results/ and docs/images/ is reproduced
 ```
@@ -238,8 +239,8 @@ git status --short             # empty: every file under results/ and docs/image
 | Result | Command | Time | Needs |
 |---|---|---|---|
 | Unit tests | `make test` | seconds | nothing |
-| 60-question tables and figure, from saved queries | `make rescore-benchmark` | 6 s | nothing |
-| Spider tables, official scorer, taxonomy, figures, from saved queries | `make venv-spider && make spider-data && make rescore` | 40 s plus the download | 206 MB Spider download |
+| 60-question tables and figure, from saved queries | `make rescore-benchmark` | seconds | nothing |
+| Spider tables, official scorer, taxonomy, figures, from saved queries | `make venv-spider && make spider-data && make rescore` | under a minute plus the download | 206 MB Spider download |
 | Rounding check | `make rounding-check` | seconds | Spider data (`make spider-data`) |
 | 60-question benchmark, new model run (v1 and v2) | `make benchmark` | about 5 min per prompt (60 questions at about 5 s) | Docker, 2.0 GB model |
 | Spider run, both models | `make spider` | 20 min (Llama 3.2 3B) and 58 min (Qwen2.5-Coder 7B) | Docker, 2.0 GB and 4.7 GB models, Spider data |
@@ -249,8 +250,7 @@ git status --short             # empty: every file under results/ and docs/image
 `records.jsonl` files. A new model run gives new records: llama.cpp does not guarantee
 bit-identical output (see Limitations), so expect scores within the sampling interval, not equal.
 Times for the model runs come from `wall_seconds` in `results/spider/*/summary.json` and from the
-median question time in `results/v2/summary.json`; the `rescore` times were measured on an
-Apple M3 Pro with 3 threads.
+median question time in `results/v2/summary.json`.
 
 ### Serve a model
 
