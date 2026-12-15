@@ -5,6 +5,7 @@
          -d '{"question": "Top 5 products by revenue in 2026"}'
 """
 
+import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -31,7 +32,12 @@ class AskRequest(BaseModel):
 
 @app.post("/ask")
 def ask(req: AskRequest) -> dict:
-    out = pipeline.ask(llm, req.question, [t.model_dump() for t in req.history])
+    try:
+        out = pipeline.ask(llm, req.question, [t.model_dump() for t in req.history])
+    except httpx.HTTPError as e:
+        raise HTTPException(
+            503, f"The model server at {llm.url} did not answer ({type(e).__name__})."
+        ) from e
     if out["result"] is None:
         raise HTTPException(422, {"message": out["answer"], "attempts": out["attempts"]})
     return {

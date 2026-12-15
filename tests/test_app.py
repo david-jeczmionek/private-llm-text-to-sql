@@ -1,0 +1,64 @@
+"""The HTTP API with a scripted stand-in for the model (no LLM server needed)."""
+
+import httpx
+import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
+
+from t2sql import app as api
+
+
+class StubLLM:
+    url = "http://127.0.0.1:8081"
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+
+    def complete(self, messages, max_tokens=320, temperature=0.0):
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return {"text": reply, "prompt_tokens": 0, "completion_tokens": 0, "seconds": 0.0}
+
+
+def test_routes():
+    routes = {(r.path, m) for r in api.app.routes for m in getattr(r, "methods", ())}
+    assert {("/ask", "POST"), ("/schema", "GET"), ("/health", "GET")} <= routes
+
+
+def test_ask_returns_sql_rows_and_answer(monkeypatch):
+    llm = StubLLM(["```sql\nSELECT COUNT(*) AS n FROM customers\n```", "We have 260 customers."])
+    monkeypatch.setattr(api, "llm", llm)
+    out = api.ask(api.AskRequest(question="How many customers do we have?"))
+    assert out["columns"] == ["n"] and out["rows"] == [[260]]
+    assert out["answer"] == "We have 260 customers." and out["unverified_numbers"] == []
+    assert out["attempts"] == 1 and out["truncated"] is False
+
+
+def test_no_working_query_is_a_422_with_the_attempts(monkeypatch):
+    monkeypatch.setattr(api, "llm", StubLLM(["DELETE FROM customers"] * 3))
+    with pytest.raises(HTTPException) as e:
+        api.ask(api.AskRequest(question="Delete everything"))
+    assert e.value.status_code == 422 and len(e.value.detail["attempts"]) == 3
+
+
+def test_unreachable_model_server_is_a_503(monkeypatch):
+    monkeypatch.setattr(api, "llm", StubLLM([httpx.ConnectError("connection refused")]))
+    with pytest.raises(HTTPException) as e:
+        api.ask(api.AskRequest(question="How many customers do we have?"))
+    assert e.value.status_code == 503 and "did not answer (ConnectError)" in e.value.detail
+
+
+def test_request_limits():
+    with pytest.raises(ValidationError):
+        api.AskRequest(question="")
+    turn = {"question": "Revenue by region in 2026", "sql": "SELECT 1"}
+    api.AskRequest(question="And in 2025?", history=[turn] * 6)
+    with pytest.raises(ValidationError):
+        api.AskRequest(question="And in 2025?", history=[turn] * 7)
+
+
+def test_schema_and_health():
+    names = {t["name"] for t in api.schema()}
+    assert {"customers", "orders", "sales_lines"} <= names
+    assert api.health() == {"ok": True}

@@ -187,8 +187,8 @@ taxonomy are described in [docs/SPIDER.md](docs/SPIDER.md).
 
 ## Validation
 
-`make test` runs 73 tests (72 pass, 1 skips unless the official Spider scorer is downloaded) with
-no model and no Spider download; the Spider code runs on a tiny fixture database. They cover:
+`make test` runs the unit tests with no model and no Spider download (one skips unless the
+official Spider scorer is downloaded); the Spider code runs on a tiny fixture database. They cover:
 
 - **Read-only guarantees** ([`tests/test_db.py`](tests/test_db.py)): writes, a `DELETE` hidden in
   a CTE, `PRAGMA`, a second statement, an endless recursive query, the row cap, 2-decimal rounding.
@@ -201,6 +201,10 @@ no model and no Spider download; the Spider code runs on a tiny fixture database
   `results/v2`.
 - **Spider code** ([`tests/test_spider.py`](tests/test_spider.py)): prompt, repair round,
   sampling, intervals, taxonomy rules.
+- **HTTP API** ([`tests/test_app.py`](tests/test_app.py)): routes, request limits, 422 when no
+  query runs, 503 when the model server does not answer.
+- **Makefile** ([`tests/test_makefile.py`](tests/test_makefile.py)): the Spider loop stops at the
+  first failed model run and stops its server, so no report is built from partial results.
 
 Beyond the unit tests: `make rescore` recomputes every score in `results/` from the saved
 queries and reproduces every file unchanged (checked on a fresh clone). The official Spider
@@ -223,7 +227,7 @@ cd private-llm-text-to-sql
 make venv                      # .venv with Python 3.11 and requirements.txt
 source .venv/bin/activate
 python -m t2sql.seed           # builds data/company.db (about 1 s)
-make test                      # 72 pass, 1 skips (needs the Spider scorer); about 6 s, no model
+make test                      # no model needed; one test skips without the Spider scorer
 make rescore-benchmark         # recomputes the 60-question scores from the saved queries; about 6 s
 make venv-dev && make lint     # optional: ruff check and format check
 git status --short             # empty: every file under results/ and docs/images/ is reproduced
@@ -233,7 +237,7 @@ git status --short             # empty: every file under results/ and docs/image
 
 | Result | Command | Time | Needs |
 |---|---|---|---|
-| Unit tests (73) | `make test` | 6 s | nothing |
+| Unit tests | `make test` | seconds | nothing |
 | 60-question tables and figure, from saved queries | `make rescore-benchmark` | 6 s | nothing |
 | Spider tables, official scorer, taxonomy, figures, from saved queries | `make venv-spider && make spider-data && make rescore` | 40 s plus the download | 206 MB Spider download |
 | Rounding check | `make rounding-check` | seconds | Spider data (`make spider-data`) |
@@ -323,7 +327,7 @@ results/rounding_check/  effect of db.execute's 2-decimal rounding on every verd
 docs/            SPIDER.md (Spider analysis), BENCHMARK.md, MATCHING.md, V2_FAILURES.md
 scripts/serve_model.sh       pinned model download and llama-server in Docker
 scripts/download_spider.sh   Spider 1.0 and the official scorer, checked against SHA-256
-tests/              73 tests (see Validation)
+tests/              unit tests (see Validation)
 ```
 
 ## Limitations
