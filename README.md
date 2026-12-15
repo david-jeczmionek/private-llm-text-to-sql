@@ -117,7 +117,7 @@ Spider findings (details, counts and caveats in [docs/SPIDER.md](docs/SPIDER.md)
 
 ## Method
 
-```
+```text
 question ──► Llama writes SQLite ──► validate ──► run read-only ──► result table ──► Llama explains
                  ▲  (schema + business       │ error                         │
                  │   rules in the prompt)    ▼                               ▼
@@ -294,7 +294,7 @@ the subset list (it is committed, so this is only needed to check it).
 
 ## Repository layout
 
-```
+```text
 t2sql/
   seed.py       deterministic demo database (schema + business-rule docs in one place)
   db.py         read-only SQLite access, schema rendering, validation
