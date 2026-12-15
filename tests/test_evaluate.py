@@ -47,6 +47,9 @@ def test_rounding_tolerated_but_wrong_numbers_not():
         (9737370.3, 9737370.0, True),  # rounded to whole euros
         (9737370.3, 9737000.0, False),
         (2598, 2598.0, True),
+        (2, 2.04, False),  # an integer (a count) must match exactly, whichever side it is on
+        (2.04, 2, False),
+        (0.04, 0.0, True),  # 0.0 counts as 0 decimals and 0.04 rounds to 0
     ],
 )
 def test_values_compared_at_the_coarser_printed_precision(gold, pred, equal):

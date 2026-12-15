@@ -13,8 +13,10 @@ such as 15.0 counts as 0 decimals). They match when |gold - pred| <= 0.5 * 10**-
 |gold| for float noise, and never by more than max(ABS_TOL, REL_TOL * |gold|). The cap keeps a
 whole-number value from absorbing up to 0.5 of difference on a small number (15.0 vs 14.6).
 Examples: 41.47 vs 41.5 match (41.47 rounds to 41.5), 15.01 vs 14.97 do not, 9737370.3 vs
-9737370.0 match (whole euros). A value whose last decimal is 0 (15.10 is stored as 15.1) is read
-at the coarser precision. Integers (counts) must match exactly.
+9737370.0 match (whole euros), and 0.04 vs 0.0 match (0.04 rounds to 0). A value whose last
+decimal is 0 (15.10 is stored as 15.1) is read at the coarser precision. Integers (counts) must
+match exactly: when either value is an integer, the other must equal it (2598 and 2598.0 match,
+2 and 2.04 do not).
 
 Rounding before the comparison: db.execute rounds every float in a result to 2 decimals (the
 gold query's and the model's), so results_match sees 2-decimal values and a difference below
@@ -44,7 +46,7 @@ def values_equal(gold: object, pred: object) -> bool:
     if gold is None or pred is None:
         return gold is None and pred is None
     if _num(gold) and _num(pred):
-        if isinstance(gold, int) and isinstance(pred, int):
+        if isinstance(gold, int) or isinstance(pred, int):
             return gold == pred
         if not (math.isfinite(gold) and math.isfinite(pred)):
             return gold == pred
