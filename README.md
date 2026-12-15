@@ -197,7 +197,8 @@ no model and no Spider download; the Spider code runs on a tiny fixture database
 - **Pipeline logic** ([`tests/test_pipeline.py`](tests/test_pipeline.py)): self-correction, empty
   results answered in code, the number check and its exemptions.
 - **Gold queries** ([`tests/test_gold.py`](tests/test_gold.py)): every gold query runs and
-  returns rows on the seeded database.
+  returns rows on the seeded database, and gives the gold rows recorded in `results/v1` and
+  `results/v2`.
 - **Spider code** ([`tests/test_spider.py`](tests/test_spider.py)): prompt, repair round,
   sampling, intervals, taxonomy rules.
 
