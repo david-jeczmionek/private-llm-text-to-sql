@@ -6,9 +6,11 @@ HARDWARE ?= $(shell uname -sm)
 BENCH_THREADS ?= 8
 SPIDER_THREADS ?= 4
 SPIDER_MODELS ?= llama-3.2-3b qwen2.5-coder-7b
+SERVE ?= ./scripts/serve_model.sh
+DOCKER ?= docker
 export LLM_URL ?= http://127.0.0.1:8081
 
-.PHONY: help all venv venv-dev venv-spider lint test rounding-check data benchmark rescore rescore-benchmark spider-data spider spider-report
+.PHONY: help all venv venv-dev venv-spider lint test rounding-check data benchmark rescore rescore-benchmark spider-data spider spider-runs spider-report
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -40,11 +42,11 @@ data: ## Build the demo database data/company.db
 	$(PY) -m t2sql.seed
 
 benchmark: data ## Reproduce the 60-question results: serve Llama 3.2 3B, run prompts v1 and v2, redraw the figure
-	THREADS=$(BENCH_THREADS) ./scripts/serve_model.sh
+	THREADS=$(BENCH_THREADS) $(SERVE)
 	hw="$(HARDWARE), llama.cpp in Docker, $(BENCH_THREADS) CPU threads"; \
 	  $(PY) -m eval.run_eval --prompt v1 --hardware "$$hw" && \
 	  $(PY) -m eval.run_eval --prompt v2 --hardware "$$hw"; \
-	  status=$$?; docker stop t2sql-llm; exit $$status
+	  status=$$?; $(DOCKER) stop t2sql-llm; exit $$status
 	$(PY) -m eval.plot
 
 # Benchmark part of rescore: needs no Spider data and no model.
@@ -66,17 +68,22 @@ spider-data: ## Download Spider 1.0 dev and the official scorer
 	PYTHON=$(PY) ./scripts/download_spider.sh
 
 spider: spider-data ## Reproduce the Spider section: serve each model, run 200 questions, score, report
+	$(MAKE) spider-runs
+
+# Stops at the first failed model run, so no report is built from partial or stale records.
+spider-runs: ## Serve each model, run and score the 200 questions, report (needs Spider data)
 	for m in $(SPIDER_MODELS); do \
 	  case $$m in \
 	    llama-3.2-3b) label="Llama 3.2 3B Instruct (Q4_K_M)" ;; \
 	    qwen2.5-coder-7b) label="Qwen2.5-Coder 7B Instruct (Q4_K_M)" ;; \
 	    *) label=$$m ;; \
 	  esac; \
-	  MODEL_NAME=$$m THREADS=$(SPIDER_THREADS) CPUS=$(SPIDER_THREADS) ./scripts/serve_model.sh && \
+	  MODEL_NAME=$$m THREADS=$(SPIDER_THREADS) CPUS=$(SPIDER_THREADS) $(SERVE) || exit 1; \
 	  $(PY) -m eval.run_spider --tag $$m --model-label "$$label" \
 	    --hardware "$(HARDWARE), llama.cpp in Docker, $(SPIDER_THREADS) CPU threads" && \
 	  $(PY) -m eval.spider_official_cli --tag $$m; \
-	  docker stop t2sql-llm; \
+	  status=$$?; $(DOCKER) stop t2sql-llm; \
+	  [ $$status -eq 0 ] || exit $$status; \
 	done
 	$(MAKE) spider-report
 
