@@ -1,4 +1,5 @@
 """Small-sample statistics for the benchmark tables: Wilson intervals and a stratified estimate."""
+
 import math
 
 import numpy as np
@@ -34,11 +35,16 @@ def stratified(k: dict, n: dict, population: dict, z: float = Z95) -> dict:
         if n[h] > 1:
             var += w * w * (1 - n[h] / big_n) * p * (1 - p) / (n[h] - 1)
     se = math.sqrt(var)
-    return {"estimate": round(100 * est, 1), "se": round(100 * se, 1),
-            "ci95": (round(100 * (est - z * se), 1), round(100 * (est + z * se), 1))}
+    return {
+        "estimate": round(100 * est, 1),
+        "se": round(100 * se, 1),
+        "ci95": (round(100 * (est - z * se), 1), round(100 * (est + z * se), 1)),
+    }
 
 
-def stratified_bayes(k: dict, n: dict, population: dict, draws: int = 200_000, seed: int = 0) -> tuple[float, float]:
+def stratified_bayes(
+    k: dict, n: dict, population: dict, draws: int = 200_000, seed: int = 0
+) -> tuple[float, float]:
     """95 % interval, in percent, for accuracy on the whole population from a stratified sample.
 
     The normal approximation in stratified() gives a stratum with 50 of 50 correct no variance at

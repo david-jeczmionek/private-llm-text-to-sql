@@ -1,4 +1,5 @@
 """python -m t2sql "Which 5 customers have generated the most revenue overall?\""""
+
 import sys
 
 from . import pipeline

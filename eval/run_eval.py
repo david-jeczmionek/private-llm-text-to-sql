@@ -24,6 +24,7 @@ attempts), the query runs read-only, and its result is compared with the gold qu
 data/company.db and recomputes the match flags and states_result with the current rules. The
 model is not called; its SQL and answers stay as recorded.
 """
+
 import argparse
 import json
 import platform
@@ -34,6 +35,7 @@ from pathlib import Path
 
 from t2sql import db, pipeline
 from t2sql.evaluate import results_match
+from t2sql.jsonl import read_jsonl
 from t2sql.llm import LLMClient
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,9 +52,12 @@ def states_result(answer: str, row: list) -> bool:
     """
     numbers = [v for v in row if isinstance(v, (int, float)) and not isinstance(v, bool)]
     if numbers:
-        return any(pipeline.written_as(text, value, scale, k)
-                   for text, value, scale, _ in pipeline.numbers_in(answer)
-                   for v in numbers for k in pipeline.readings(v))
+        return any(
+            pipeline.written_as(text, value, scale, k)
+            for text, value, scale, _ in pipeline.numbers_in(answer)
+            for v in numbers
+            for k in pipeline.readings(v)
+        )
     lowered = answer.lower()
     return any(isinstance(v, str) and v.strip() and v.strip().lower() in lowered for v in row)
 
@@ -60,25 +65,35 @@ def states_result(answer: str, row: list) -> bool:
 def evaluate_one(llm: LLMClient, q: dict, explain: bool, attempts: int, version: str) -> dict:
     gold = db.run_query(db.validate(q["gold_sql"]))
     started = time.monotonic()
-    out = pipeline.write_and_run(llm, q["question"], q.get("history"), max_attempts=attempts, version=version)
+    out = pipeline.write_and_run(
+        llm, q["question"], q.get("history"), max_attempts=attempts, version=version
+    )
     sql_seconds = time.monotonic() - started
     pred = out["result"]
     ordered = q.get("ordered", False)
     final_ok = pred is not None and results_match(gold, pred, ordered=ordered)
     rec = {
-        "id": q["id"], "split": q.get("split", "dev"), "category": q["category"], "question": q["question"],
-        "gold_sql": q["gold_sql"], "pred_sql": out["sql"],
-        "attempts": out["attempts"], "n_attempts": len(out["attempts"]),
+        "id": q["id"],
+        "split": q.get("split", "dev"),
+        "category": q["category"],
+        "question": q["question"],
+        "gold_sql": q["gold_sql"],
+        "pred_sql": out["sql"],
+        "attempts": out["attempts"],
+        "n_attempts": len(out["attempts"]),
         "executable": pred is not None,
         "first_attempt_ok": final_ok and out["attempts"][0]["error"] is None,
         "final_ok": final_ok,
         "strict_ok": pred is not None and results_match(gold, pred, ordered=ordered, strict=True),
-        "gold_rows": gold["rows"][:5], "pred_rows": (pred or {}).get("rows", [])[:5],
+        "gold_rows": gold["rows"][:5],
+        "pred_rows": (pred or {}).get("rows", [])[:5],
         "sql_seconds": round(sql_seconds, 2),
     }
     if explain and pred is not None:
         ans = pipeline.explain(llm, q["question"], out["sql"], pred, version)
-        rec.update(answer=ans["answer"], unverified=ans["unverified"], answer_seconds=ans["llm_seconds"])
+        rec.update(
+            answer=ans["answer"], unverified=ans["unverified"], answer_seconds=ans["llm_seconds"]
+        )
         if len(pred["rows"]) == 1:
             rec["states_result"] = states_result(ans["answer"], pred["rows"][0])
     rec["total_seconds"] = round(time.monotonic() - started, 2)
@@ -91,10 +106,12 @@ def pct(xs) -> float:
 
 
 def scores(records: list[dict]) -> dict:
-    return {"n": len(records),
-            "first_attempt_ex": pct(r["first_attempt_ok"] for r in records),
-            "final_ex": pct(r["final_ok"] for r in records),
-            "strict_ex": pct(r["strict_ok"] for r in records)}
+    return {
+        "n": len(records),
+        "first_attempt_ex": pct(r["first_attempt_ok"] for r in records),
+        "final_ex": pct(r["final_ok"] for r in records),
+        "strict_ex": pct(r["strict_ok"] for r in records),
+    }
 
 
 def summarise(records: list[dict], meta: dict) -> dict:
@@ -114,12 +131,13 @@ def summarise(records: list[dict], meta: dict) -> dict:
         "final_ex": pct(r["final_ok"] for r in records),
         "strict_ex": pct(r["strict_ok"] for r in records),
         "executable": pct(r["executable"] for r in records),
-        "fixed_by_self_correction": sum(r["final_ok"] and not r["first_attempt_ok"] for r in records),
+        "fixed_by_self_correction": sum(
+            r["final_ok"] and not r["first_attempt_ok"] for r in records
+        ),
         "answers_with_untraced_numbers": sum(bool(r["unverified"]) for r in explained),
         "answers_explained": len(explained),
         "one_row_answers_stating_value": f"{sum(r['states_result'] for r in one_row)}/{len(one_row)}",
-        "one_row_non_null_answers_stating_value":
-            f"{sum(r['states_result'] for r in one_row_non_null)}/{len(one_row_non_null)}",
+        "one_row_non_null_answers_stating_value": f"{sum(r['states_result'] for r in one_row_non_null)}/{len(one_row_non_null)}",
         "sql_seconds_median": round(statistics.median(seconds), 1),
         "sql_seconds_p90": round(seconds[int(0.9 * (len(seconds) - 1))], 1),
         "total_seconds_median": round(statistics.median(r["total_seconds"] for r in records), 1),
@@ -131,13 +149,21 @@ def summarise(records: list[dict], meta: dict) -> dict:
 def markdown(summary: dict, records: list[dict]) -> str:
     s = summary
     lines = [
-        f"# Evaluation: {s['model']}, prompt {s['prompt']}, on {s['hardware']}", "",
-        f"{s['n_questions']} questions, run {s['date']}. Temperature 0.", "",
-        "| Split | n | First attempt | Final | Strict |", "|---|---|---|---|---|",
-        *[f"| {k} | {v['n']} | {v['first_attempt_ex']} % | {v['final_ex']} % | {v['strict_ex']} % |"
-          for k, v in s["by_split"].items()],
-        "", "All questions:", "",
-        "| Metric | Value |", "|---|---|",
+        f"# Evaluation: {s['model']}, prompt {s['prompt']}, on {s['hardware']}",
+        "",
+        f"{s['n_questions']} questions, run {s['date']}. Temperature 0.",
+        "",
+        "| Split | n | First attempt | Final | Strict |",
+        "|---|---|---|---|---|",
+        *[
+            f"| {k} | {v['n']} | {v['first_attempt_ex']} % | {v['final_ex']} % | {v['strict_ex']} % |"
+            for k, v in s["by_split"].items()
+        ],
+        "",
+        "All questions:",
+        "",
+        "| Metric | Value |",
+        "|---|---|",
         f"| Execution accuracy, first attempt | {s['first_attempt_ex']} % |",
         f"| Execution accuracy, after self-correction | {s['final_ex']} % |",
         f"| Execution accuracy, strict (no extra columns) | {s['strict_ex']} % |",
@@ -148,7 +174,11 @@ def markdown(summary: dict, records: list[dict]) -> str:
         f"| Same, results that are not all NULL | {s['one_row_non_null_answers_stating_value']} |",
         f"| SQL time per question, median / p90 | {s['sql_seconds_median']} s / {s['sql_seconds_p90']} s |",
         f"| Question to answer, median | {s['total_seconds_median']} s |",
-        "", "## By category (dev split)", "", "| Category | n | First attempt | Final |", "|---|---|---|---|",
+        "",
+        "## By category (dev split)",
+        "",
+        "| Category | n | First attempt | Final |",
+        "|---|---|---|---|",
     ]
     for c, v in s["by_category_dev"].items():
         lines.append(f"| {c} | {v['n']} | {v['first_attempt_ex']} % | {v['final_ex']} % |")
@@ -156,9 +186,17 @@ def markdown(summary: dict, records: list[dict]) -> str:
     for r in records:
         if not r["final_ok"]:
             err = r["attempts"][-1]["error"]
-            lines += [f"**{r['id']} ({r['split']}, {r['category']})** {r['question']}", "",
-                      "```sql", r["pred_sql"], "```",
-                      f"Error: {err}" if err else f"Returned {r['pred_rows'][:3]}, expected {r['gold_rows'][:3]}", ""]
+            lines += [
+                f"**{r['id']} ({r['split']}, {r['category']})** {r['question']}",
+                "",
+                "```sql",
+                r["pred_sql"],
+                "```",
+                f"Error: {err}"
+                if err
+                else f"Returned {r['pred_rows'][:3]}, expected {r['gold_rows'][:3]}",
+                "",
+            ]
     return "\n".join(lines) + "\n"
 
 
@@ -170,11 +208,18 @@ def rescore(records: list[dict], questions: list[dict]) -> list[dict]:
         gold = db.run_query(db.validate(r["gold_sql"]))
         pred = db.run_query(db.validate(r["pred_sql"])) if r["executable"] else None
         if gold["rows"][:5] != r["gold_rows"] or (pred or {}).get("rows", [])[:5] != r["pred_rows"]:
-            raise SystemExit(f"{r['id']}: results differ from the recorded run; rebuild data/company.db with t2sql.seed")
+            raise SystemExit(
+                f"{r['id']}: results differ from the recorded run; rebuild data/company.db with t2sql.seed"
+            )
         ordered = by_id[r["id"]].get("ordered", False)
         final_ok = pred is not None and results_match(gold, pred, ordered=ordered)
-        r = {**r, "first_attempt_ok": final_ok and r["attempts"][0]["error"] is None, "final_ok": final_ok,
-             "strict_ok": pred is not None and results_match(gold, pred, ordered=ordered, strict=True)}
+        r = {
+            **r,
+            "first_attempt_ok": final_ok and r["attempts"][0]["error"] is None,
+            "final_ok": final_ok,
+            "strict_ok": pred is not None
+            and results_match(gold, pred, ordered=ordered, strict=True),
+        }
         if "states_result" in r:
             r["states_result"] = states_result(r["answer"], pred["rows"][0])
         out.append(r)
@@ -182,7 +227,9 @@ def rescore(records: list[dict], questions: list[dict]) -> list[dict]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--questions", default=str(ROOT / "eval" / "questions.jsonl"))
     ap.add_argument("--prompt", choices=pipeline.VERSIONS, default=pipeline.DEFAULT_VERSION)
     ap.add_argument("--out", default="", help="default: results/<prompt>")
@@ -191,35 +238,52 @@ def main() -> None:
     ap.add_argument("--no-explain", action="store_true", help="skip the answer sentence (SQL only)")
     ap.add_argument("--model-label", default="Llama 3.2 3B Instruct (Q4_K_M)")
     ap.add_argument("--hardware", default=f"{platform.machine()} CPU")
-    ap.add_argument("--rescore", action="store_true", help="rescore results/<prompt>/records.jsonl without the model")
+    ap.add_argument(
+        "--rescore",
+        action="store_true",
+        help="rescore results/<prompt>/records.jsonl without the model",
+    )
     args = ap.parse_args()
 
-    questions = [json.loads(line) for line in open(args.questions) if line.strip()]
+    questions = read_jsonl(args.questions)
     out = Path(args.out or ROOT / "results" / args.prompt)
     if args.rescore:
-        old = [json.loads(line) for line in open(out / "records.jsonl")]
+        old = read_jsonl(out / "records.jsonl")
         records = rescore(old, questions)
-        for a, b in zip(old, records):
-            changed = [k for k in ("first_attempt_ok", "final_ok", "strict_ok", "states_result") if a.get(k) != b.get(k)]
+        for a, b in zip(old, records, strict=False):
+            changed = [
+                k
+                for k in ("first_attempt_ok", "final_ok", "strict_ok", "states_result")
+                if a.get(k) != b.get(k)
+            ]
             if changed:
                 print(f"{b['id']}: " + ", ".join(f"{k} {a.get(k)} -> {b.get(k)}" for k in changed))
         meta = json.loads((out / "summary.json").read_text())
         meta = {k: meta[k] for k in ("model", "prompt", "hardware", "date", "attempts_allowed")}
     else:
         if args.limit:
-            questions = questions[:args.limit]
+            questions = questions[: args.limit]
         llm = LLMClient()
         llm.wait_ready()
         records = []
         for q in questions:
-            rec = evaluate_one(llm, q, explain=not args.no_explain, attempts=args.attempts, version=args.prompt)
+            rec = evaluate_one(
+                llm, q, explain=not args.no_explain, attempts=args.attempts, version=args.prompt
+            )
             records.append(rec)
             mark = "ok " if rec["final_ok"] else "FAIL"
-            print(f"{mark} {rec['id']} {rec['category']:13s} {rec['n_attempts']} att {rec['total_seconds']:5.1f} s  "
-                  f"{q['question']}", flush=True)
-        meta = {"model": args.model_label, "prompt": args.prompt, "hardware": args.hardware,
-                "date": time.strftime("%Y-%m-%d"),
-                "attempts_allowed": args.attempts}
+            print(
+                f"{mark} {rec['id']} {rec['category']:13s} {rec['n_attempts']} att {rec['total_seconds']:5.1f} s  "
+                f"{q['question']}",
+                flush=True,
+            )
+        meta = {
+            "model": args.model_label,
+            "prompt": args.prompt,
+            "hardware": args.hardware,
+            "date": time.strftime("%Y-%m-%d"),
+            "attempts_allowed": args.attempts,
+        }
     summary = summarise(records, meta)
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "records.jsonl", "w") as f:

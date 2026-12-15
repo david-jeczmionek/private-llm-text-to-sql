@@ -1,10 +1,11 @@
-"""Every gold query runs, returns rows, and the database is the one the gold answers were made on."""
-import json
+"""Every gold query runs, returns rows, and the database matches the gold answers."""
+
 from pathlib import Path
 
 from t2sql import db, seed
+from t2sql.jsonl import read_jsonl
 
-QUESTIONS = [json.loads(line) for line in open(Path(__file__).parent.parent / "eval" / "questions.jsonl")]
+QUESTIONS = read_jsonl(Path(__file__).parent.parent / "eval" / "questions.jsonl")
 
 
 def test_gold_queries_run_and_return_rows():

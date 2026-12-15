@@ -10,6 +10,7 @@ Defence in depth for LLM-written SQL:
 The same four layers protect any SQLite file (connect_readonly + execute), which is how the
 Spider benchmark databases are queried as well.
 """
+
 import os
 import re
 import sqlite3
@@ -20,21 +21,30 @@ from pathlib import Path
 
 from . import seed
 
-DB_PATH = os.environ.get("DB_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "company.db"))
+DB_PATH = os.environ.get(
+    "DB_PATH",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "company.db"),
+)
 MAX_ROWS = 200
 TIMEOUT_S = 5.0
 # execute() rounds every float it returns to this many decimals, for the model and for the gold
-# query alike. Set T2SQL_FLOAT_DECIMALS=6 to measure how much the rounding matters (results/rounding_check).
+# query alike. Set T2SQL_FLOAT_DECIMALS=6 to measure how much the rounding matters
+# (results/rounding_check).
 FLOAT_DECIMALS = int(os.environ.get("T2SQL_FLOAT_DECIMALS", "2"))
 
-_ALLOWED = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
+_ALLOWED = {
+    sqlite3.SQLITE_SELECT,
+    sqlite3.SQLITE_READ,
+    sqlite3.SQLITE_FUNCTION,
+    sqlite3.SQLITE_RECURSIVE,
+}
 _local = threading.local()
 _schema_cache: list[dict] | None = None
 _date_range: tuple[str, str] = ("", "")
 
 
 class QueryError(Exception):
-    pass
+    """The SQL was rejected by validation, the authorizer, the time budget or the engine."""
 
 
 def _authorizer(action, *_):
@@ -87,14 +97,19 @@ def schema() -> list[dict]:
         try:
             objects = conn.execute(
                 "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') "
-                "AND name NOT LIKE 'sqlite_%' ORDER BY type = 'table', name").fetchall()
+                "AND name NOT LIKE 'sqlite_%' ORDER BY type = 'table', name"
+            ).fetchall()
             result = []
             for name, kind in objects:
                 doc, col_docs = docs.get(name, ("", {}))
-                cols = [{"name": c[1], "type": c[2] or "", "comment": col_docs.get(c[1], "")}
-                        for c in conn.execute(f"PRAGMA table_info({name})")]
+                cols = [
+                    {"name": c[1], "type": c[2] or "", "comment": col_docs.get(c[1], "")}
+                    for c in conn.execute(f"PRAGMA table_info({name})")
+                ]
                 result.append({"name": name, "kind": kind, "comment": doc, "columns": cols})
-            first, last = conn.execute("SELECT min(order_date), max(order_date) FROM orders").fetchone()
+            first, last = conn.execute(
+                "SELECT min(order_date), max(order_date) FROM orders"
+            ).fetchone()
         finally:
             conn.close()
         _schema_cache, _date_range = result, (first, last)
@@ -102,6 +117,7 @@ def schema() -> list[dict]:
 
 
 def date_range() -> tuple[str, str]:
+    """First and last order date in the database, as YYYY-MM-DD strings."""
     schema()
     return _date_range
 
@@ -110,17 +126,22 @@ def schema_prompt() -> str:
     """Compact rendering for the LLM. The view only lists column names: it is self-explanatory."""
     out = []
     for t in schema():
-        out.append(f"{t['kind'].upper()} {t['name']}" + (f" -- {t['comment']}" if t["comment"] else ""))
+        out.append(
+            f"{t['kind'].upper()} {t['name']}" + (f" -- {t['comment']}" if t["comment"] else "")
+        )
         if t["kind"] == "view":
             out.append("  " + ", ".join(c["name"] for c in t["columns"]))
         else:
             for c in t["columns"]:
-                out.append(f"  {c['name']} {c['type']}" + (f" -- {c['comment']}" if c["comment"] else ""))
+                out.append(
+                    f"  {c['name']} {c['type']}" + (f" -- {c['comment']}" if c["comment"] else "")
+                )
         out.append("")
     return "\n".join(out)
 
 
 def validate(sql: str) -> str:
+    """Return the stripped statement, or raise QueryError unless it is one SELECT/WITH."""
     sql = sql.strip().rstrip(";").strip()
     if not sql:
         raise QueryError("The model did not return a SQL query.")
@@ -132,10 +153,13 @@ def validate(sql: str) -> str:
 
 
 def run_query(sql: str) -> dict:
+    """Run already validated SQL on the demo database and return columns, rows and truncation."""
     return execute(_query_conn(), sql)
 
 
-def execute(conn: sqlite3.Connection, sql: str, max_rows: int = MAX_ROWS, timeout_s: float = TIMEOUT_S) -> dict:
+def execute(
+    conn: sqlite3.Connection, sql: str, max_rows: int = MAX_ROWS, timeout_s: float = TIMEOUT_S
+) -> dict:
     """Runs one query on a connection from connect_readonly (layer 4 lives here). Callers pass the
     SQL through validate() first (layer 3), as run_query's callers and SpiderDB.run do."""
     deadline = time.monotonic() + timeout_s
@@ -155,7 +179,10 @@ def execute(conn: sqlite3.Connection, sql: str, max_rows: int = MAX_ROWS, timeou
         conn.set_progress_handler(None, 0)
     return {
         "columns": columns,
-        "rows": [[round(v, FLOAT_DECIMALS) if isinstance(v, float) else v for v in r] for r in rows[:max_rows]],
+        "rows": [
+            [round(v, FLOAT_DECIMALS) if isinstance(v, float) else v for v in r]
+            for r in rows[:max_rows]
+        ],
         "truncated": len(rows) > max_rows,
     }
 

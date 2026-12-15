@@ -1,8 +1,5 @@
-# `make venv` creates .venv (needs python3.11 on PATH, or PYTHON3=/path/to/python3.11) and installs requirements.txt; `make venv-spider` adds the Spider packages. `make test` runs the fast tests. `make benchmark` reproduces the 60-question results: builds the
-# demo database, serves Llama 3.2 3B, runs prompts v1 and v2 and redraws the figure. `make spider`
-# reproduces the Spider section: downloads Spider and the official scorer, serves each model in
-# turn, runs the 200-question subset, scores it with the official CLI, and rebuilds the error
-# taxonomy and figures. `make rescore-benchmark` and `make rescore` recomputes every score from the saved queries, no model.
+# Run `make help` for the list of targets. Variables can be overridden on the command line,
+# for example `make benchmark BENCH_THREADS=4`.
 PY ?= .venv/bin/python
 PYTHON3 ?= python3.11
 HARDWARE ?= $(shell uname -sm)
@@ -11,28 +8,38 @@ SPIDER_THREADS ?= 4
 SPIDER_MODELS ?= llama-3.2-3b qwen2.5-coder-7b
 export LLM_URL ?= http://127.0.0.1:8081
 
-.PHONY: all venv venv-spider test rounding-check data benchmark rescore rescore-benchmark spider-data spider spider-report
+.PHONY: help all venv venv-dev venv-spider lint test rounding-check data benchmark rescore rescore-benchmark spider-data spider spider-report
 
-all: test benchmark spider
+help: ## List the targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
 
-venv:
+all: test benchmark spider ## Tests, benchmark and Spider run (needs the model server and Spider data)
+
+venv: ## Create .venv and install requirements.txt
 	$(PYTHON3) -m venv .venv
 	$(PY) -m pip install -r requirements.txt
 
-venv-spider: venv
+venv-dev: venv ## Add ruff for `make lint`
+	$(PY) -m pip install -r requirements-dev.txt
+
+venv-spider: venv ## Add the Spider packages to .venv
 	$(PY) -m pip install -r requirements-spider.txt
 
-test:
+lint: ## ruff check and format check (needs make venv-dev)
+	$(PY) -m ruff check .
+	$(PY) -m ruff format --check .
+
+test: ## Run the fast tests (what CI runs)
 	$(PY) -m pytest -q
 
 # Needs data/company.db (make data) and, for the Spider part, the Spider data (make spider-data).
-rounding-check:
+rounding-check: ## Measure the effect of float rounding on the saved results (needs data and Spider data)
 	$(PY) -m eval.rounding_check
 
-data:
+data: ## Build the demo database data/company.db
 	$(PY) -m t2sql.seed
 
-benchmark: data
+benchmark: data ## Reproduce the 60-question results: serve Llama 3.2 3B, run prompts v1 and v2, redraw the figure
 	THREADS=$(BENCH_THREADS) ./scripts/serve_model.sh
 	hw="$(HARDWARE), llama.cpp in Docker, $(BENCH_THREADS) CPU threads"; \
 	  $(PY) -m eval.run_eval --prompt v1 --hardware "$$hw" && \
@@ -41,12 +48,12 @@ benchmark: data
 	$(PY) -m eval.plot
 
 # Benchmark part of rescore: needs no Spider data and no model.
-rescore-benchmark: data
+rescore-benchmark: data ## Recompute the benchmark scores from the saved queries (no model, no Spider data)
 	$(PY) -m eval.run_eval --prompt v1 --rescore
 	$(PY) -m eval.run_eval --prompt v2 --rescore
 	$(PY) -m eval.plot
 
-rescore: data
+rescore: data ## Recompute every score from the saved queries (no model; needs Spider data)
 	$(PY) -m eval.run_eval --prompt v1 --rescore
 	$(PY) -m eval.run_eval --prompt v2 --rescore
 	$(PY) -m eval.plot
@@ -55,10 +62,10 @@ rescore: data
 	done
 	$(MAKE) spider-report
 
-spider-data:
+spider-data: ## Download Spider 1.0 dev and the official scorer
 	PYTHON=$(PY) ./scripts/download_spider.sh
 
-spider: spider-data
+spider: spider-data ## Reproduce the Spider section: serve each model, run 200 questions, score, report
 	for m in $(SPIDER_MODELS); do \
 	  case $$m in \
 	    llama-3.2-3b) label="Llama 3.2 3B Instruct (Q4_K_M)" ;; \
@@ -73,6 +80,6 @@ spider: spider-data
 	done
 	$(MAKE) spider-report
 
-spider-report:
+spider-report: ## Rebuild the error taxonomy and Spider figures
 	$(PY) -m eval.spider_taxonomy
 	$(PY) -m eval.spider_plot

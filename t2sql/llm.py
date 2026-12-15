@@ -3,6 +3,7 @@
 Works with llama.cpp's llama-server, Ollama and vLLM. The model runs on your own machine or
 server: no question, schema or result leaves it.
 """
+
 import os
 import time
 
@@ -13,22 +14,30 @@ MODEL = os.environ.get("MODEL", "llama-3.2-3b-instruct")
 
 
 class LLMClient:
+    """Client for an OpenAI-compatible chat endpoint (llama-server)."""
+
     def __init__(self, url: str = LLM_URL, model: str = MODEL, timeout_s: float = 300.0):
         self.url = url.rstrip("/")
         self.model = model
         self._http = httpx.Client(timeout=timeout_s)
 
-    def complete(self, messages: list[dict], max_tokens: int = 320, temperature: float = 0.0) -> dict:
+    def complete(
+        self, messages: list[dict], max_tokens: int = 320, temperature: float = 0.0
+    ) -> dict:
         """Returns {"text", "prompt_tokens", "completion_tokens", "seconds"}."""
         started = time.monotonic()
-        r = self._http.post(f"{self.url}/v1/chat/completions", json={
-            "model": self.model,
-            "messages": messages,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
-            "seed": 0,
-            "cache_prompt": True,  # llama.cpp keeps the shared prefix (system prompt + schema) cached
-        })
+        r = self._http.post(
+            f"{self.url}/v1/chat/completions",
+            json={
+                "model": self.model,
+                "messages": messages,
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+                "seed": 0,
+                # llama.cpp keeps the shared prefix (system prompt + schema) cached.
+                "cache_prompt": True,
+            },
+        )
         r.raise_for_status()
         body = r.json()
         usage = body.get("usage", {})
@@ -52,4 +61,5 @@ class LLMClient:
         raise TimeoutError(f"LLM server at {self.url} not ready after {timeout_s:.0f} s")
 
     def close(self) -> None:
+        """Release the HTTP connection pool."""
         self._http.close()

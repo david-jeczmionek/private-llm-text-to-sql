@@ -9,6 +9,7 @@
 Prompts are short and stable: on a CPU every prompt token costs time, and an identical prefix
 (system prompt + schema) is cached by llama.cpp between questions.
 """
+
 import csv
 import io
 import re
@@ -72,7 +73,7 @@ Write ONE to THREE sentences that directly answer the question. No bullet lists,
 - Write money as EUR with thousands separators, e.g. EUR 1,234,567.
 - If the result is empty, say no matching data was found."""
 
-# Added after the error analysis of the v1 run (see README): each rule targets one failure class.
+# Each rule targets one failure class found in the v1 error analysis (see README).
 RULES_V2 = """- sales_lines has one row per order LINE and only sold orders (no cancelled or returned ones).
   Count orders, order statuses, channels per order and shipping times from the orders table;
   count customers from customers. In sales_lines count orders with COUNT(DISTINCT order_id).
@@ -81,31 +82,52 @@ RULES_V2 = """- sales_lines has one row per order LINE and only sold orders (no 
 - Only filter by a year or period when the question names one.
 """
 
-ANSWER_SYSTEM_V2 = ANSWER_SYSTEM.replace("\n- If the result is empty, say no matching data was found.", "")
+ANSWER_SYSTEM_V2 = ANSWER_SYSTEM.replace(
+    "\n- If the result is empty, say no matching data was found.", ""
+)
 NO_DATA = "No matching data was found."
 VERSIONS = ("v1", "v2")
 DEFAULT_VERSION = "v2"
 
 # Columns whose total is meaningful (money, counts); summing a percentage or an average is not.
-_ADDITIVE = re.compile(r"revenue|margin_eur|cost|eur$|count|orders|tickets|quantity|units|customers", re.I)
+_ADDITIVE = re.compile(
+    r"revenue|margin_eur|cost|eur$|count|orders|tickets|quantity|units|customers", re.I
+)
 
 
 def sql_system(version: str = DEFAULT_VERSION) -> str:
     """v1: the initial prompt, before the error analysis. v2: v1 plus RULES_V2."""
     first, last = db.date_range()
     year = int(last[:4])
-    return SQL_SYSTEM.format(company=COMPANY, first=first, last=last, schema=db.schema_prompt(),
-                             year=year, last_year=year - 1, extra_rules=RULES_V2 if version == "v2" else "")
+    return SQL_SYSTEM.format(
+        company=COMPANY,
+        first=first,
+        last=last,
+        schema=db.schema_prompt(),
+        year=year,
+        last_year=year - 1,
+        extra_rules=RULES_V2 if version == "v2" else "",
+    )
 
 
-EMPTY_REPAIR = ("That query ran but returned no rows. If a filter value may not match how it is stored "
-                "(spelling, case, abbreviation) or a join or condition is too strict, return a corrected query. "
-                "If no rows is the right answer, return the same query. Reply with the SQL in a ```sql block.")
+EMPTY_REPAIR = (
+    "That query ran but returned no rows. If a filter value may not match how it is stored "
+    "(spelling, case, abbreviation) or a join or condition is too strict, return a corrected query. "
+    "If no rows is the right answer, return the same query. Reply with the SQL in a ```sql block."
+)
 
 
-def write_and_run(llm: LLMClient, question: str, history: list[dict] | None = None,
-                  max_attempts: int = MAX_SQL_ATTEMPTS, version: str = DEFAULT_VERSION, *,
-                  system: str | None = None, run=None, repair_empty: bool = False) -> dict:
+def write_and_run(
+    llm: LLMClient,
+    question: str,
+    history: list[dict] | None = None,
+    max_attempts: int = MAX_SQL_ATTEMPTS,
+    version: str = DEFAULT_VERSION,
+    *,
+    system: str | None = None,
+    run=None,
+    repair_empty: bool = False,
+) -> dict:
     """Generates SQL and runs it, retrying with the database error. Never raises on bad SQL.
 
     history: earlier turns as [{"question": ..., "sql": ...}] so follow-ups ("and in 2025?") work.
@@ -119,8 +141,10 @@ def write_and_run(llm: LLMClient, question: str, history: list[dict] | None = No
     run = run or (lambda q: db.run_query(q))
     convo = [{"role": "system", "content": system if system is not None else sql_system(version)}]
     for turn in (history or [])[-3:]:
-        convo += [{"role": "user", "content": turn["question"]},
-                  {"role": "assistant", "content": f"```sql\n{turn['sql']}\n```"}]
+        convo += [
+            {"role": "user", "content": turn["question"]},
+            {"role": "assistant", "content": f"```sql\n{turn['sql']}\n```"},
+        ]
     convo.append({"role": "user", "content": question})
 
     attempts, result, sql, reply = [], None, "", None
@@ -138,13 +162,19 @@ def write_and_run(llm: LLMClient, question: str, history: list[dict] | None = No
             attempt["error"] = str(e)
             convo += [
                 {"role": "assistant", "content": reply["text"]},
-                {"role": "user", "content": f"That query failed with this SQLite error:\n{e}\n"
-                                            "Return a corrected query in a ```sql block."},
+                {
+                    "role": "user",
+                    "content": f"That query failed with this SQLite error:\n{e}\n"
+                    "Return a corrected query in a ```sql block.",
+                },
             ]
     out = {"sql": sql, "result": result, "attempts": attempts}
     if repair_empty and result is not None and _is_empty(result):
         out["before_repair"] = {"sql": sql, "result": result}
-        convo += [{"role": "assistant", "content": reply["text"]}, {"role": "user", "content": EMPTY_REPAIR}]
+        convo += [
+            {"role": "assistant", "content": reply["text"]},
+            {"role": "user", "content": EMPTY_REPAIR},
+        ]
         reply = llm.complete(convo, max_tokens=320)
         repair = _attempt(extract_sql(reply["text"]), reply)
         try:
@@ -158,11 +188,18 @@ def write_and_run(llm: LLMClient, question: str, history: list[dict] | None = No
 
 
 def _attempt(sql: str, reply: dict) -> dict:
-    return {"sql": sql, "error": None, "llm_seconds": reply["seconds"],
-            "prompt_tokens": reply["prompt_tokens"], "completion_tokens": reply["completion_tokens"]}
+    return {
+        "sql": sql,
+        "error": None,
+        "llm_seconds": reply["seconds"],
+        "prompt_tokens": reply["prompt_tokens"],
+        "completion_tokens": reply["completion_tokens"],
+    }
 
 
-def explain(llm: LLMClient, question: str, sql: str, result: dict, version: str = DEFAULT_VERSION) -> dict:
+def explain(
+    llm: LLMClient, question: str, sql: str, result: dict, version: str = DEFAULT_VERSION
+) -> dict:
     """One to three sentences about the result, plus the numbers in them that could not be traced.
 
     v2: an empty (or all-NULL) result is answered in code, without the model, and a one-row result
@@ -173,26 +210,38 @@ def explain(llm: LLMClient, question: str, sql: str, result: dict, version: str 
         return {"answer": NO_DATA, "llm_seconds": 0.0, "unverified": []}
     facts = computed_facts(result, sql)
     one_row = version == "v2" and len(result["rows"]) == 1
-    table = (_as_lines(result) if one_row else _as_csv(result, limit=40))
+    table = _as_lines(result) if one_row else _as_csv(result, limit=40)
     system = ANSWER_SYSTEM_V2 if version == "v2" else ANSWER_SYSTEM
-    reply = llm.complete([
-        {"role": "system", "content": system.format(company=COMPANY)},
-        {"role": "user", "content": f"Question: {question}\n\n"
-                                    f"Result ({len(result['rows'])} rows{', truncated' if result['truncated'] else ''}):\n"
-                                    f"{table}"
-                                    + (f"\nComputed facts:\n{facts}" if facts else "")},
-    ], max_tokens=160)
-    return {"answer": reply["text"].strip(), "llm_seconds": reply["seconds"],
-            "unverified": unverified_numbers(reply["text"], result, facts, question)}
+    reply = llm.complete(
+        [
+            {"role": "system", "content": system.format(company=COMPANY)},
+            {
+                "role": "user",
+                "content": f"Question: {question}\n\n"
+                f"Result ({len(result['rows'])} rows{', truncated' if result['truncated'] else ''}):\n"
+                f"{table}" + (f"\nComputed facts:\n{facts}" if facts else ""),
+            },
+        ],
+        max_tokens=160,
+    )
+    return {
+        "answer": reply["text"].strip(),
+        "llm_seconds": reply["seconds"],
+        "unverified": unverified_numbers(reply["text"], result, facts, question),
+    }
 
 
-def ask(llm: LLMClient, question: str, history: list[dict] | None = None,
-        version: str = DEFAULT_VERSION) -> dict:
+def ask(
+    llm: LLMClient, question: str, history: list[dict] | None = None, version: str = DEFAULT_VERSION
+) -> dict:
+    """Answer one question: write and run SQL, then explain the result in words."""
     started = time.monotonic()
     out = write_and_run(llm, question, history, version=version)
     if out["result"] is None:
-        out.update(answer="I couldn't write a working query for that. Try rephrasing the question.",
-                   unverified=[])
+        out.update(
+            answer="I couldn't write a working query for that. Try rephrasing the question.",
+            unverified=[],
+        )
     else:
         out.update(explain(llm, question, out["sql"], out["result"], version))
     out["total_seconds"] = round(time.monotonic() - started, 1)
@@ -209,21 +258,31 @@ def computed_facts(result: dict, sql: str = "") -> str:
     facts = []
     label = 0 if rows and not isinstance(rows[0][0], (int, float)) else None
     for ci, col in enumerate(cols):
-        values = [(r[ci], r) for r in rows if isinstance(r[ci], (int, float)) and not isinstance(r[ci], bool)]
+        values = [
+            (r[ci], r)
+            for r in rows
+            if isinstance(r[ci], (int, float)) and not isinstance(r[ci], bool)
+        ]
         if ci == label or len(values) < 2:
             continue
         if _ADDITIVE.search(col) and not subset:
-            facts.append(f"- sum of {col} over the {len(rows)} rows shown (not an overall total): "
-                         f"{round(sum(v for v, _ in values), 2):,}")
+            facts.append(
+                f"- sum of {col} over the {len(rows)} rows shown (not an overall total): "
+                f"{round(sum(v for v, _ in values), 2):,}"
+            )
         hi = max(values, key=lambda x: x[0])
         lo = min(values, key=lambda x: x[0])
         name = (lambda r: f" ({r[label]})") if label is not None else (lambda r: "")
-        facts.append(f"- highest {col}: {hi[0]:,}{name(hi[1])}; lowest {col}: {lo[0]:,}{name(lo[1])}")
+        facts.append(
+            f"- highest {col}: {hi[0]:,}{name(hi[1])}; lowest {col}: {lo[0]:,}{name(lo[1])}"
+        )
     return "\n".join(facts)
 
 
 _NUMBER = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?")
-_SCALED = re.compile(r"(?<![\w.])(-?\d[\d,]*(?:\.\d+)?)\s*(million|mn|billion|bn|thousand|k)\b", re.I)
+_SCALED = re.compile(
+    r"(?<![\w.])(-?\d[\d,]*(?:\.\d+)?)\s*(million|mn|billion|bn|thousand|k)\b", re.I
+)
 _SCALE = {"million": 1e6, "mn": 1e6, "billion": 1e9, "bn": 1e9, "thousand": 1e3, "k": 1e3}
 
 
@@ -253,7 +312,7 @@ def written_as(text: str, value: float, scale: float, known: float) -> bool:
     is 9,225,600.55; "1,288,656.87" is not 1,287,656.87."""
     digits = text.split()[0]
     decimals = len(digits.split(".")[1]) if "." in digits else 0
-    return abs(round(known / scale, decimals) - value) < 10 ** -decimals
+    return abs(round(known / scale, decimals) - value) < 10**-decimals
 
 
 def unverified_numbers(answer: str, result: dict, facts: str, question: str) -> list[str]:
@@ -285,6 +344,7 @@ def _to_float(text: str) -> float | None:
 
 
 def extract_sql(text: str) -> str:
+    """Return the SQL in the first fenced code block of a reply, or the whole reply if unfenced."""
     m = re.search(r"```(?:sql|sqlite)?\s*(.*?)(?:```|$)", text, re.S | re.I)
     return (m.group(1) if m else text).strip()
 
@@ -294,7 +354,10 @@ def _is_empty(result: dict) -> bool:
 
 
 def _as_lines(result: dict) -> str:
-    return "\n".join(f"{c}: {v}" for c, v in zip(result["columns"], result["rows"][0])) + "\n"
+    return (
+        "\n".join(f"{c}: {v}" for c, v in zip(result["columns"], result["rows"][0], strict=False))
+        + "\n"
+    )
 
 
 def _as_csv(result: dict, limit: int) -> str:

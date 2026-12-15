@@ -1,4 +1,5 @@
 """The read-only guarantees do not depend on the model behaving."""
+
 import sqlite3
 
 import pytest
@@ -14,14 +15,17 @@ def test_select_works():
     assert run("SELECT COUNT(*) FROM customers")["rows"] == [[260]]
 
 
-@pytest.mark.parametrize("sql", [
-    "DELETE FROM customers",
-    "UPDATE products SET list_price = 0",
-    "DROP TABLE orders",
-    "INSERT INTO customers (customer_id) VALUES (999)",
-    "PRAGMA table_info(orders)",
-    "ATTACH DATABASE 'x.db' AS x",
-])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "DELETE FROM customers",
+        "UPDATE products SET list_price = 0",
+        "DROP TABLE orders",
+        "INSERT INTO customers (customer_id) VALUES (999)",
+        "PRAGMA table_info(orders)",
+        "ATTACH DATABASE 'x.db' AS x",
+    ],
+)
 def test_non_select_rejected(sql):
     with pytest.raises(db.QueryError):
         run(sql)
@@ -51,7 +55,9 @@ def test_readonly_file_blocks_writes_without_the_authorizer():
 
 def test_slow_query_is_stopped():
     conn = db.connect_readonly(db.ensure_db())
-    endless = "WITH RECURSIVE r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT count(*) FROM r"
+    endless = (
+        "WITH RECURSIVE r(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM r) SELECT count(*) FROM r"
+    )
     with pytest.raises(db.QueryError, match="longer than"):
         db.execute(conn, endless, timeout_s=0.2)
     conn.close()

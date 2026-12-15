@@ -11,8 +11,10 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: requirements.txt
-      - run: pip install -r requirements.txt
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
       # Spider and the model server are not available in CI: the Spider code is tested on a
       # tiny fixture database, and the test that needs the official scripts skips itself.
       - run: python -m pytest -q

@@ -5,6 +5,7 @@ seed. Equal allocation gives every level the same precision (about +-14 points a
 full-dev accuracy is then estimated by weighting each level by its share of the 1,034 dev
 questions (see eval/stats.py). A proportional draw would put only 32 questions in "extra".
 """
+
 import argparse
 import json
 import random
@@ -29,7 +30,9 @@ def stratified_sample(levels: list[str], per_level: int, seed: int) -> list[int]
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--per-level", type=int, default=PER_LEVEL)
     ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--out", default=str(ROOT / "eval" / "spider_subset.json"))
@@ -41,12 +44,17 @@ def main() -> None:
     chosen = stratified_sample(levels, args.per_level, args.seed)
     out = {
         "source": "Spider 1.0 dev.json (1,034 questions, 20 databases); dev_index is the position in that file",
-        "seed": args.seed, "per_level": args.per_level,
+        "seed": args.seed,
+        "per_level": args.per_level,
         "dev_counts": {h: Counter(levels)[h] for h in spider.HARDNESS},
-        "items": [{"dev_index": i, "db_id": dev[i]["db_id"], "hardness": levels[i]} for i in chosen],
+        "items": [
+            {"dev_index": i, "db_id": dev[i]["db_id"], "hardness": levels[i]} for i in chosen
+        ],
     }
     Path(args.out).write_text(json.dumps(out, indent=1) + "\n")
-    print(f"{len(chosen)} questions from {len({dev[i]['db_id'] for i in chosen})} databases -> {args.out}")
+    print(
+        f"{len(chosen)} questions from {len({dev[i]['db_id'] for i in chosen})} databases -> {args.out}"
+    )
     print(Counter(levels[i] for i in chosen))
 
 

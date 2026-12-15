@@ -1,4 +1,5 @@
 """Pipeline logic with a scripted stand-in for the model (no LLM server needed)."""
+
 from t2sql import pipeline
 
 
@@ -8,12 +9,21 @@ class ScriptedLLM:
 
     def complete(self, messages, max_tokens=320, temperature=0.0):
         self.calls.append(messages)
-        return {"text": self.replies.pop(0), "prompt_tokens": 0, "completion_tokens": 0, "seconds": 0.0}
+        return {
+            "text": self.replies.pop(0),
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "seconds": 0.0,
+        }
 
 
 def test_database_error_is_fed_back_and_fixed():
-    llm = ScriptedLLM(["```sql\nSELECT COUNT(*) FROM customer\n```",
-                       "```sql\nSELECT COUNT(*) FROM customers\n```"])
+    llm = ScriptedLLM(
+        [
+            "```sql\nSELECT COUNT(*) FROM customer\n```",
+            "```sql\nSELECT COUNT(*) FROM customers\n```",
+        ]
+    )
     out = pipeline.write_and_run(llm, "How many customers?")
     assert out["result"]["rows"] == [[260]]
     assert len(out["attempts"]) == 2 and "no such table" in out["attempts"][0]["error"]
@@ -28,7 +38,9 @@ def test_gives_up_after_max_attempts():
 
 def test_history_is_replayed_for_follow_ups():
     llm = ScriptedLLM(["```sql\nSELECT 1\n```"])
-    pipeline.write_and_run(llm, "And in 2025?", history=[{"question": "Revenue 2026", "sql": "SELECT 2"}])
+    pipeline.write_and_run(
+        llm, "And in 2025?", history=[{"question": "Revenue 2026", "sql": "SELECT 2"}]
+    )
     roles = [m["role"] for m in llm.calls[0]]
     assert roles == ["system", "user", "assistant", "user"]
 
@@ -42,11 +54,17 @@ def test_unverified_numbers_flags_invented_figures():
     result = {"columns": ["revenue"], "rows": [[9225600.55]], "truncated": False}
     assert pipeline.unverified_numbers("Revenue was EUR 9.2 million.", result, "", "") == []
     assert pipeline.unverified_numbers("Revenue was EUR 9,225,600.55.", result, "", "") == []
-    assert pipeline.unverified_numbers("Revenue was EUR 8.1 million.", result, "", "") == ["8.1 million"]
+    assert pipeline.unverified_numbers("Revenue was EUR 8.1 million.", result, "", "") == [
+        "8.1 million"
+    ]
 
 
 def test_no_sum_for_top_n():
-    result = {"columns": ["product", "revenue_eur"], "rows": [["A", 3.0], ["B", 2.0]], "truncated": False}
+    result = {
+        "columns": ["product", "revenue_eur"],
+        "rows": [["A", 3.0], ["B", 2.0]],
+        "truncated": False,
+    }
     assert "sum of" not in pipeline.computed_facts(result, "SELECT ... LIMIT 2")
     assert "sum of revenue_eur" in pipeline.computed_facts(result, "SELECT ...")
 
@@ -54,14 +72,18 @@ def test_no_sum_for_top_n():
 def test_v2_answers_empty_results_without_the_model():
     llm = ScriptedLLM([])
     for rows in ([], [[None]]):
-        out = pipeline.explain(llm, "q", "SELECT ...", {"columns": ["x"], "rows": rows, "truncated": False})
+        out = pipeline.explain(
+            llm, "q", "SELECT ...", {"columns": ["x"], "rows": rows, "truncated": False}
+        )
         assert out["answer"] == pipeline.NO_DATA
     assert llm.calls == []
 
 
 def test_v2_shows_one_row_as_column_value_lines():
     llm = ScriptedLLM(["There were 2,598 orders."])
-    pipeline.explain(llm, "q", "SELECT ...", {"columns": ["num_orders"], "rows": [[2598]], "truncated": False})
+    pipeline.explain(
+        llm, "q", "SELECT ...", {"columns": ["num_orders"], "rows": [[2598]], "truncated": False}
+    )
     prompt = llm.calls[0][-1]["content"]
     assert "num_orders: 2598" in prompt
     assert "If the result is empty" not in llm.calls[0][0]["content"]
@@ -79,9 +101,10 @@ def test_sign_dropped_in_words_is_not_flagged():
 
 def test_states_result_needs_the_number_at_its_printed_precision():
     from eval.run_eval import states_result
+
     assert states_result("Revenue in 2025 was EUR 9.7 million.", [9737370.3])
     assert states_result("Revenue in 2025 was EUR 9,737,370.30.", [9737370.3])
-    assert not states_result("Revenue was EUR 1,288,656.87.", [1287656.87])          # off by 0.08 %
+    assert not states_result("Revenue was EUR 1,288,656.87.", [1287656.87])  # off by 0.08 %
     assert not states_result("Mateo Schmidt, with EUR 2,049,224.43.", ["Mateo Schmidt", 3049224.43])
     assert states_result("Mateo Schmidt, with EUR 3,049,224.43.", ["Mateo Schmidt", 3049224.43])
     assert states_result("The top region is Nordics.", ["Nordics"])
@@ -89,6 +112,7 @@ def test_states_result_needs_the_number_at_its_printed_precision():
 
 def test_states_result_row_without_numbers_matches_text_case_insensitively():
     from eval.run_eval import states_result
+
     assert states_result("the top region is NORDICS.", ["Nordics"])
     assert states_result("Top: nordics", [" Nordics ", None])
     assert not states_result("The top region is Benelux.", ["Nordics"])
@@ -97,11 +121,14 @@ def test_states_result_row_without_numbers_matches_text_case_insensitively():
 
 def test_number_check_exempts_small_and_year_like_integers_only():
     result = {"columns": ["n"], "rows": [[999.5]], "truncated": False}
-    flag = lambda text: pipeline.unverified_numbers(text, result, "", "")
-    assert flag("There were 12 of them.") == []        # <= 12
+
+    def flag(text):
+        return pipeline.unverified_numbers(text, result, "", "")
+
+    assert flag("There were 12 of them.") == []  # <= 12
     assert flag("There were 13 of them.") == ["13"]
-    assert flag("In 1990 and 2100.") == []             # year-like
+    assert flag("In 1990 and 2100.") == []  # year-like
     assert flag("In 1989.") == ["1989"]
     assert flag("In 2101.") == ["2101"]
-    assert flag("About 2.5 of them.") == ["2.5"]       # not an integer
+    assert flag("About 2.5 of them.") == ["2.5"]  # not an integer
     assert flag("About 999.5 of them.") == []

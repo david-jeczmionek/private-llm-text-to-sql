@@ -224,6 +224,7 @@ source .venv/bin/activate
 python -m t2sql.seed           # builds data/company.db (about 1 s)
 make test                      # 72 pass, 1 skips (needs the Spider scorer); about 6 s, no model
 make rescore-benchmark         # recomputes the 60-question scores from the saved queries; about 6 s
+make venv-dev && make lint     # optional: ruff check and format check
 git status --short             # empty: every file under results/ and docs/images/ is reproduced
 ```
 

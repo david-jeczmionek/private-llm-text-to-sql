@@ -11,6 +11,7 @@ The official evaluation code (taoyds/test-suite-sql-eval, Apache-2.0) is not cop
 repository. scripts/download_spider.sh fetches it at a pinned commit and load_official() imports
 it from there.
 """
+
 import functools
 import importlib
 import os
@@ -43,6 +44,7 @@ Rules:
 
 
 def db_path(db_id: str, spider_dir: Path = SPIDER_DIR) -> Path:
+    """Location of a Spider database file."""
     return Path(spider_dir) / "database" / db_id / f"{db_id}.sqlite"
 
 
@@ -52,7 +54,7 @@ def _quote(name: str) -> str:
 
 def _short(v) -> str:
     text = "NULL" if v is None else str(v).replace("\n", " ")
-    return text if len(text) <= MAX_VALUE_CHARS else text[:MAX_VALUE_CHARS - 3] + "..."
+    return text if len(text) <= MAX_VALUE_CHARS else text[: MAX_VALUE_CHARS - 3] + "..."
 
 
 def schema_prompt(path: str | os.PathLike, sample_rows: int = SAMPLE_ROWS) -> str:
@@ -60,8 +62,12 @@ def schema_prompt(path: str | os.PathLike, sample_rows: int = SAMPLE_ROWS) -> st
     hand-written Spider DDL), with primary and foreign keys and a few example rows."""
     conn = db.connect_readonly(path, authorizer=False)
     try:
-        tables = [r[0] for r in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid")]
+        tables = [
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid"
+            )
+        ]
         blocks = []
         for t in tables:
             cols = conn.execute(f"PRAGMA table_info({_quote(t)})").fetchall()
@@ -75,12 +81,19 @@ def schema_prompt(path: str | os.PathLike, sample_rows: int = SAMPLE_ROWS) -> st
             block = f"CREATE TABLE {t} (\n" + ",\n".join(lines) + "\n)"
             if sample_rows:
                 try:
-                    rows = conn.execute(f"SELECT * FROM {_quote(t)} LIMIT {int(sample_rows)}").fetchall()
+                    rows = conn.execute(
+                        f"SELECT * FROM {_quote(t)} LIMIT {int(sample_rows)}"
+                    ).fetchall()
                 except sqlite3.Error:
                     rows = []
                 if rows:
-                    block += (f"\n/* {len(rows)} example rows:\n" + " | ".join(c[1] for c in cols) + "\n"
-                              + "\n".join(" | ".join(_short(v) for v in r) for r in rows) + "\n*/")
+                    block += (
+                        f"\n/* {len(rows)} example rows:\n"
+                        + " | ".join(c[1] for c in cols)
+                        + "\n"
+                        + "\n".join(" | ".join(_short(v) for v in r) for r in rows)
+                        + "\n*/"
+                    )
             blocks.append(block)
     finally:
         conn.close()
@@ -88,21 +101,28 @@ def schema_prompt(path: str | os.PathLike, sample_rows: int = SAMPLE_ROWS) -> st
 
 
 def sql_system(path: str | os.PathLike) -> str:
+    """System prompt for one Spider database, with its schema filled in."""
     return SQL_SYSTEM.format(schema=schema_prompt(path))
 
 
 class SpiderDB:
     """One locked-down connection per Spider database; run() is what the agent loop calls."""
 
-    def __init__(self, path: str | os.PathLike, max_rows: int = MAX_ROWS, timeout_s: float = TIMEOUT_S):
+    def __init__(
+        self, path: str | os.PathLike, max_rows: int = MAX_ROWS, timeout_s: float = TIMEOUT_S
+    ):
         self.path = Path(path)
         self.max_rows, self.timeout_s = max_rows, timeout_s
         self._conn = db.connect_readonly(self.path)
 
     def run(self, sql: str) -> dict:
-        return db.execute(self._conn, db.validate(sql), max_rows=self.max_rows, timeout_s=self.timeout_s)
+        """Validate and execute one query under the same limits as the demo database."""
+        return db.execute(
+            self._conn, db.validate(sql), max_rows=self.max_rows, timeout_s=self.timeout_s
+        )
 
     def close(self) -> None:
+        """Close the database connection."""
         self._conn.close()
 
 
@@ -116,7 +136,9 @@ def load_official(official_dir: str = str(OFFICIAL_DIR)) -> SimpleNamespace:
     """
     official_dir = str(Path(official_dir).resolve())
     if not Path(official_dir, "evaluation.py").exists():
-        raise FileNotFoundError(f"official Spider evaluation not found in {official_dir}: run scripts/download_spider.sh")
+        raise FileNotFoundError(
+            f"official Spider evaluation not found in {official_dir}: run scripts/download_spider.sh"
+        )
     if official_dir not in sys.path:
         sys.path.insert(0, official_dir)
     import nltk
@@ -128,18 +150,32 @@ def load_official(official_dir: str = str(OFFICIAL_DIR)) -> SimpleNamespace:
     return SimpleNamespace(evaluation=evaluation, exec_eval=exec_eval, process_sql=process_sql)
 
 
-def official_hardness(path: str | os.PathLike, gold_sql: str, official: SimpleNamespace | None = None) -> str:
+def official_hardness(
+    path: str | os.PathLike, gold_sql: str, official: SimpleNamespace | None = None
+) -> str:
     """The hardness level exactly as the official evaluation script computes it."""
     off = official or load_official()
     schema = off.process_sql.Schema(off.process_sql.get_schema(str(path)))
     return off.evaluation.Evaluator().eval_hardness(off.process_sql.get_sql(schema, gold_sql))
 
 
-def official_exec_match(path: str | os.PathLike, pred_sql: str, gold_sql: str,
-                        official: SimpleNamespace | None = None) -> bool:
-    """Official Spider execution match (test-suite-sql-eval exec_eval.eval_exec_match, default flags):
-    DISTINCT removed from both queries, same number of columns, exact values, column order free,
-    row order only checked when the gold query has ORDER BY, bag semantics otherwise."""
+def official_exec_match(
+    path: str | os.PathLike, pred_sql: str, gold_sql: str, official: SimpleNamespace | None = None
+) -> bool:
+    """Official Spider execution match (test-suite-sql-eval, default flags).
+
+    Uses exec_eval.eval_exec_match: DISTINCT removed from both queries, same number of columns,
+    exact values, column order free, row order only checked when the gold query has ORDER BY,
+    bag semantics otherwise.
+    """
     off = official or load_official()
-    return bool(off.exec_eval.eval_exec_match(db=str(path), p_str=pred_sql, g_str=gold_sql, plug_value=False,
-                                              keep_distinct=False, progress_bar_for_each_datapoint=False))
+    return bool(
+        off.exec_eval.eval_exec_match(
+            db=str(path),
+            p_str=pred_sql,
+            g_str=gold_sql,
+            plug_value=False,
+            keep_distinct=False,
+            progress_bar_for_each_datapoint=False,
+        )
+    )

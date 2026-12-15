@@ -20,6 +20,7 @@ Rounding before the comparison: db.execute rounds every float in a result to 2 d
 gold query's and the model's), so results_match sees 2-decimal values and a difference below
 0.005 is invisible to it. results/rounding_check compares this with 6 decimals.
 """
+
 import math
 from decimal import Decimal
 from itertools import permutations
@@ -38,7 +39,8 @@ def decimals(v: float) -> int:
     return max(0, -Decimal(repr(float(v))).normalize().as_tuple().exponent)
 
 
-def values_equal(gold, pred) -> bool:
+def values_equal(gold: object, pred: object) -> bool:
+    """Compare two cell values: numbers within a rounding-aware tolerance, text case-insensitively."""
     if gold is None or pred is None:
         return gold is None and pred is None
     if _num(gold) and _num(pred):
@@ -47,7 +49,9 @@ def values_equal(gold, pred) -> bool:
         if not (math.isfinite(gold) and math.isfinite(pred)):
             return gold == pred
         d = min(decimals(gold), decimals(pred))
-        tol = min(max(ABS_TOL, REL_TOL * abs(gold)), 0.5 * 10 ** -d + FLOAT_NOISE * max(1.0, abs(gold)))
+        tol = min(
+            max(ABS_TOL, REL_TOL * abs(gold)), 0.5 * 10**-d + FLOAT_NOISE * max(1.0, abs(gold))
+        )
         return abs(gold - pred) <= tol
     if _num(gold) != _num(pred):
         return False
@@ -65,16 +69,19 @@ def _key(v):
 
 def _column_compatible(gold_col: list, pred_col: list) -> bool:
     g, p = sorted(gold_col, key=_key), sorted(pred_col, key=_key)
-    return all(values_equal(a, b) for a, b in zip(g, p))
+    return all(values_equal(a, b) for a, b in zip(g, p, strict=False))
 
 
 def _rows_equal(gold_rows: list[tuple], pred_rows: list[tuple], ordered: bool) -> bool:
     if ordered:
-        return all(all(values_equal(a, b) for a, b in zip(g, p)) for g, p in zip(gold_rows, pred_rows))
+        return all(
+            all(values_equal(a, b) for a, b in zip(g, p, strict=False))
+            for g, p in zip(gold_rows, pred_rows, strict=False)
+        )
     unused = sorted(pred_rows, key=lambda r: tuple(_key(v) for v in r))
     for g in sorted(gold_rows, key=lambda r: tuple(_key(v) for v in r)):
         for i, p in enumerate(unused):
-            if all(values_equal(a, b) for a, b in zip(g, p)):
+            if all(values_equal(a, b) for a, b in zip(g, p, strict=False)):
                 del unused[i]
                 break
         else:
@@ -91,9 +98,14 @@ def results_match(gold: dict, pred: dict, ordered: bool = False, strict: bool = 
     if not g_rows:
         return True
     # Which predicted columns could stand in for each gold column (same multiset of values)?
-    candidates = [[j for j in range(n_pred)
-                   if _column_compatible([r[i] for r in g_rows], [r[j] for r in p_rows])]
-                  for i in range(n_gold)]
+    candidates = [
+        [
+            j
+            for j in range(n_pred)
+            if _column_compatible([r[i] for r in g_rows], [r[j] for r in p_rows])
+        ]
+        for i in range(n_gold)
+    ]
     if any(not c for c in candidates):
         return False
     gold_t = [tuple(r) for r in g_rows]

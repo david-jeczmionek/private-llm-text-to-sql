@@ -30,22 +30,25 @@ def test_rounding_tolerated_but_wrong_numbers_not():
     gold = res(["pct"], [[12.3]])
     assert results_match(gold, res(["p"], [[12.34]]))
     assert not results_match(gold, res(["p"], [[12.5]]))
-    assert values_equal(9737370.3, 9737370.0)          # rounded to whole euros
+    assert values_equal(9737370.3, 9737370.0)  # rounded to whole euros
     assert not values_equal(9737370.3, 9700000.0)
 
 
-@pytest.mark.parametrize("gold, pred, equal", [
-    (15.01, 14.97, False),          # benchmark q29: a wrong filter 0.04 away at the same precision
-    (15.0, 14.6, False),            # a whole-number float does not absorb up to 0.5
-    (12.3, 12.34, True),            # ROUND(x, 1) vs ROUND(x, 2) of the same x
-    (12.3, 12.5, False),
-    (41.47, 41.5, True),
-    (41.45, 41.4, True),            # 41.45 can round down to 41.4
-    (41.47, 41.48, False),          # same precision: must be equal
-    (9737370.3, 9737370.0, True),   # rounded to whole euros
-    (9737370.3, 9737000.0, False),
-    (2598, 2598.0, True),
-])
+@pytest.mark.parametrize(
+    "gold, pred, equal",
+    [
+        (15.01, 14.97, False),  # benchmark q29: a wrong filter 0.04 away at the same precision
+        (15.0, 14.6, False),  # a whole-number float does not absorb up to 0.5
+        (12.3, 12.34, True),  # ROUND(x, 1) vs ROUND(x, 2) of the same x
+        (12.3, 12.5, False),
+        (41.47, 41.5, True),
+        (41.45, 41.4, True),  # 41.45 can round down to 41.4
+        (41.47, 41.48, False),  # same precision: must be equal
+        (9737370.3, 9737370.0, True),  # rounded to whole euros
+        (9737370.3, 9737000.0, False),
+        (2598, 2598.0, True),
+    ],
+)
 def test_values_compared_at_the_coarser_printed_precision(gold, pred, equal):
     assert values_equal(gold, pred) is equal
 

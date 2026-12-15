@@ -4,6 +4,7 @@
     curl -s localhost:8000/ask -H 'Content-Type: application/json' \\
          -d '{"question": "Top 5 products by revenue in 2026"}'
 """
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -15,11 +16,15 @@ llm = LLMClient()
 
 
 class Turn(BaseModel):
+    """One earlier question and the SQL it produced, sent back for follow-up questions."""
+
     question: str = Field(max_length=1000)
     sql: str = Field(max_length=4000)
 
 
 class AskRequest(BaseModel):
+    """Body of POST /ask: a question plus up to six earlier turns."""
+
     question: str = Field(min_length=1, max_length=1000)
     history: list[Turn] = Field(default_factory=list, max_length=6)
 
