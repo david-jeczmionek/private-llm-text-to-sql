@@ -1,0 +1,77 @@
+{
+  "runs": [
+    "v2_run1",
+    "v2_run2",
+    "v2_run3"
+  ],
+  "n_questions": 100,
+  "final_ex": {
+    "all": {
+      "n": 100,
+      "per_run": [
+        78.0,
+        80.0,
+        80.0
+      ],
+      "mean": 79.3,
+      "sd": 1.2,
+      "min": 78.0,
+      "max": 80.0
+    },
+    "holdout": {
+      "n": 55,
+      "per_run": [
+        76.4,
+        80.0,
+        80.0
+      ],
+      "mean": 78.8,
+      "sd": 2.1,
+      "min": 76.4,
+      "max": 80.0
+    },
+    "holdout batch 1": {
+      "n": 15,
+      "per_run": [
+        80.0,
+        80.0,
+        80.0
+      ],
+      "mean": 80.0,
+      "sd": 0.0,
+      "min": 80.0,
+      "max": 80.0
+    },
+    "holdout batch 2": {
+      "n": 40,
+      "per_run": [
+        75.0,
+        80.0,
+        80.0
+      ],
+      "mean": 78.3,
+      "sd": 2.9,
+      "min": 75.0,
+      "max": 80.0
+    },
+    "dev": {
+      "n": 45,
+      "per_run": [
+        80.0,
+        80.0,
+        80.0
+      ],
+      "mean": 80.0,
+      "sd": 0.0,
+      "min": 80.0,
+      "max": 80.0
+    }
+  },
+  "questions_with_different_verdicts": [
+    "h45",
+    "h54"
+  ],
+  "same_sql_in_every_run_pct": 96.0,
+  "correct_in_every_run": 78,
+  "correct_in_some_run": 80
+}

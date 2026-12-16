@@ -83,7 +83,14 @@ rescore-benchmark: data ## Recompute the benchmark scores from the saved queries
 	$(PY) -m eval.run_eval --prompt v1 --rescore --out results/v1_batch2
 	$(PY) -m eval.run_eval --prompt v2 --rescore --out results/v2_batch2
 	$(PY) -m eval.run_eval --prompt v3 --rescore
+	for s in 1 2 3; do \
+	  $(PY) -m eval.run_eval --prompt v2 --rescore --out results/qwen2.5-coder-7b/v2_run$$s || exit 1; \
+	done
+	$(PY) -m eval.run_eval --prompt v3 --rescore --out results/qwen2.5-coder-7b/v3
+	$(PY) -m eval.variance results/qwen2.5-coder-7b/v2_run1 results/qwen2.5-coder-7b/v2_run2 \
+	  results/qwen2.5-coder-7b/v2_run3 --out results/qwen2.5-coder-7b/variance_v2.json
 	$(PY) -m eval.plot
+	$(PY) -m eval.plot_runs
 	$(PY) -m eval.compare
 
 rescore: rescore-benchmark ## Recompute every score from the saved queries (no model; needs Spider data)

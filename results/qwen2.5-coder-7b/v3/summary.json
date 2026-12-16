@@ -1,0 +1,173 @@
+{
+  "model": "Qwen2.5-Coder 7B Instruct (Q4_K_M)",
+  "prompt": "v3",
+  "hardware": "Apple M3 Pro, llama.cpp in Docker, 8 CPU threads",
+  "date": "2026-12-16",
+  "attempts_allowed": 3,
+  "order_seed": null,
+  "batch": "all",
+  "n_questions": 100,
+  "first_attempt_ex": 83.0,
+  "final_ex": 86.0,
+  "final_ex_wilson95": [
+    77.9,
+    91.5
+  ],
+  "strict_ex": 62.0,
+  "executable": 99.0,
+  "fixed_by_self_correction": 3,
+  "answers_with_untraced_numbers": 3,
+  "answers_explained": 99,
+  "one_row_answers_stating_value": "47/49",
+  "one_row_non_null_answers_stating_value": "47/48",
+  "sql_seconds_median": 7.5,
+  "sql_seconds_p90": 15.0,
+  "total_seconds_median": 14.8,
+  "final_queries_using": {
+    "employees": 6,
+    "customers": 14,
+    "products": 4,
+    "orders": 26,
+    "order_items": 0,
+    "support_tickets": 14,
+    "sales_lines": 43,
+    "order_overview": 1,
+    "ticket_overview": 4
+  },
+  "by_split": {
+    "dev": {
+      "n": 45,
+      "first_attempt_ex": 86.7,
+      "final_ex": 88.9,
+      "final_ex_wilson95": [
+        76.5,
+        95.2
+      ],
+      "strict_ex": 62.2
+    },
+    "holdout": {
+      "n": 55,
+      "first_attempt_ex": 80.0,
+      "final_ex": 83.6,
+      "final_ex_wilson95": [
+        71.7,
+        91.1
+      ],
+      "strict_ex": 61.8
+    }
+  },
+  "holdout_by_batch": {
+    "batch 1": {
+      "n": 15,
+      "first_attempt_ex": 86.7,
+      "final_ex": 93.3,
+      "final_ex_wilson95": [
+        70.2,
+        98.8
+      ],
+      "strict_ex": 66.7
+    },
+    "batch 2": {
+      "n": 40,
+      "first_attempt_ex": 77.5,
+      "final_ex": 80.0,
+      "final_ex_wilson95": [
+        65.2,
+        89.5
+      ],
+      "strict_ex": 60.0
+    }
+  },
+  "by_category_dev": {
+    "aggregate": {
+      "n": 8,
+      "first_attempt_ex": 75.0,
+      "final_ex": 87.5,
+      "final_ex_wilson95": [
+        52.9,
+        97.8
+      ],
+      "strict_ex": 87.5
+    },
+    "group_by": {
+      "n": 6,
+      "first_attempt_ex": 100.0,
+      "final_ex": 100.0,
+      "final_ex_wilson95": [
+        61.0,
+        100.0
+      ],
+      "strict_ex": 100.0
+    },
+    "ranking": {
+      "n": 6,
+      "first_attempt_ex": 100.0,
+      "final_ex": 100.0,
+      "final_ex_wilson95": [
+        61.0,
+        100.0
+      ],
+      "strict_ex": 0.0
+    },
+    "time_series": {
+      "n": 4,
+      "first_attempt_ex": 75.0,
+      "final_ex": 75.0,
+      "final_ex_wilson95": [
+        30.1,
+        95.4
+      ],
+      "strict_ex": 50.0
+    },
+    "business_rule": {
+      "n": 5,
+      "first_attempt_ex": 80.0,
+      "final_ex": 80.0,
+      "final_ex_wilson95": [
+        37.6,
+        96.4
+      ],
+      "strict_ex": 80.0
+    },
+    "join": {
+      "n": 5,
+      "first_attempt_ex": 80.0,
+      "final_ex": 80.0,
+      "final_ex_wilson95": [
+        37.6,
+        96.4
+      ],
+      "strict_ex": 60.0
+    },
+    "tickets": {
+      "n": 4,
+      "first_attempt_ex": 75.0,
+      "final_ex": 75.0,
+      "final_ex_wilson95": [
+        30.1,
+        95.4
+      ],
+      "strict_ex": 25.0
+    },
+    "multi_step": {
+      "n": 4,
+      "first_attempt_ex": 100.0,
+      "final_ex": 100.0,
+      "final_ex_wilson95": [
+        51.0,
+        100.0
+      ],
+      "strict_ex": 75.0
+    },
+    "follow_up": {
+      "n": 3,
+      "first_attempt_ex": 100.0,
+      "final_ex": 100.0,
+      "final_ex_wilson95": [
+        43.9,
+        100.0
+      ],
+      "strict_ex": 66.7
+    }
+  }
+}

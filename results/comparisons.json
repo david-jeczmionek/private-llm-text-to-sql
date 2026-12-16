@@ -269,5 +269,505 @@
         }
       }
     }
+  },
+  "Qwen2.5-Coder 7B: v2 run 1 -> v3": {
+    "a": [
+      "qwen2.5-coder-7b/v2_run1"
+    ],
+    "b": [
+      "qwen2.5-coder-7b/v3"
+    ],
+    "by_split": {
+      "all": {
+        "n": 100,
+        "a_correct": 78,
+        "b_correct": 86,
+        "fixed": [
+          "h01",
+          "h10",
+          "h18",
+          "h42",
+          "q18",
+          "q26",
+          "q35",
+          "q40"
+        ],
+        "broken": [],
+        "a_final_ex": 78.0,
+        "b_final_ex": 86.0,
+        "mcnemar_p": 0.0078,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 1
+        }
+      },
+      "dev": {
+        "n": 45,
+        "a_correct": 36,
+        "b_correct": 40,
+        "fixed": [
+          "q18",
+          "q26",
+          "q35",
+          "q40"
+        ],
+        "broken": [],
+        "a_final_ex": 80.0,
+        "b_final_ex": 88.9,
+        "mcnemar_p": 0.125,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 1
+        }
+      },
+      "holdout": {
+        "n": 55,
+        "a_correct": 42,
+        "b_correct": 46,
+        "fixed": [
+          "h01",
+          "h10",
+          "h18",
+          "h42"
+        ],
+        "broken": [],
+        "a_final_ex": 76.4,
+        "b_final_ex": 83.6,
+        "mcnemar_p": 0.125,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout batch 1": {
+        "n": 15,
+        "a_correct": 12,
+        "b_correct": 14,
+        "fixed": [
+          "h01",
+          "h10"
+        ],
+        "broken": [],
+        "a_final_ex": 80.0,
+        "b_final_ex": 93.3,
+        "mcnemar_p": 0.5,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout batch 2": {
+        "n": 40,
+        "a_correct": 30,
+        "b_correct": 32,
+        "fixed": [
+          "h18",
+          "h42"
+        ],
+        "broken": [],
+        "a_final_ex": 75.0,
+        "b_final_ex": 80.0,
+        "mcnemar_p": 0.5,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      }
+    }
+  },
+  "Qwen2.5-Coder 7B: v2 run 2 -> v3": {
+    "a": [
+      "qwen2.5-coder-7b/v2_run2"
+    ],
+    "b": [
+      "qwen2.5-coder-7b/v3"
+    ],
+    "by_split": {
+      "all": {
+        "n": 100,
+        "a_correct": 80,
+        "b_correct": 86,
+        "fixed": [
+          "h01",
+          "h10",
+          "h18",
+          "h42",
+          "q18",
+          "q26",
+          "q35",
+          "q40"
+        ],
+        "broken": [
+          "h45",
+          "h54"
+        ],
+        "a_final_ex": 80.0,
+        "b_final_ex": 86.0,
+        "mcnemar_p": 0.1094,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 1
+        }
+      },
+      "dev": {
+        "n": 45,
+        "a_correct": 36,
+        "b_correct": 40,
+        "fixed": [
+          "q18",
+          "q26",
+          "q35",
+          "q40"
+        ],
+        "broken": [],
+        "a_final_ex": 80.0,
+        "b_final_ex": 88.9,
+        "mcnemar_p": 0.125,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 1
+        }
+      },
+      "holdout": {
+        "n": 55,
+        "a_correct": 44,
+        "b_correct": 46,
+        "fixed": [
+          "h01",
+          "h10",
+          "h18",
+          "h42"
+        ],
+        "broken": [
+          "h45",
+          "h54"
+        ],
+        "a_final_ex": 80.0,
+        "b_final_ex": 83.6,
+        "mcnemar_p": 0.6875,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout batch 1": {
+        "n": 15,
+        "a_correct": 12,
+        "b_correct": 14,
+        "fixed": [
+          "h01",
+          "h10"
+        ],
+        "broken": [],
+        "a_final_ex": 80.0,
+        "b_final_ex": 93.3,
+        "mcnemar_p": 0.5,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout batch 2": {
+        "n": 40,
+        "a_correct": 32,
+        "b_correct": 32,
+        "fixed": [
+          "h18",
+          "h42"
+        ],
+        "broken": [
+          "h45",
+          "h54"
+        ],
+        "a_final_ex": 80.0,
+        "b_final_ex": 80.0,
+        "mcnemar_p": 1.0,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      }
+    }
+  },
+  "Qwen2.5-Coder 7B: v2 run 3 -> v3": {
+    "a": [
+      "qwen2.5-coder-7b/v2_run3"
+    ],
+    "b": [
+      "qwen2.5-coder-7b/v3"
+    ],
+    "by_split": {
+      "all": {
+        "n": 100,
+        "a_correct": 80,
+        "b_correct": 86,
+        "fixed": [
+          "h01",
+          "h10",
+          "h18",
+          "h42",
+          "q18",
+          "q26",
+          "q35",
+          "q40"
+        ],
+        "broken": [
+          "h45",
+          "h54"
+        ],
+        "a_final_ex": 80.0,
+        "b_final_ex": 86.0,
+        "mcnemar_p": 0.1094,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 1
+        }
+      },
+      "dev": {
+        "n": 45,
+        "a_correct": 36,
+        "b_correct": 40,
+        "fixed": [
+          "q18",
+          "q26",
+          "q35",
+          "q40"
+        ],
+        "broken": [],
+        "a_final_ex": 80.0,
+        "b_final_ex": 88.9,
+        "mcnemar_p": 0.125,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 1
+        }
+      },
+      "holdout": {
+        "n": 55,
+        "a_correct": 44,
+        "b_correct": 46,
+        "fixed": [
+          "h01",
+          "h10",
+          "h18",
+          "h42"
+        ],
+        "broken": [
+          "h45",
+          "h54"
+        ],
+        "a_final_ex": 80.0,
+        "b_final_ex": 83.6,
+        "mcnemar_p": 0.6875,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout batch 1": {
+        "n": 15,
+        "a_correct": 12,
+        "b_correct": 14,
+        "fixed": [
+          "h01",
+          "h10"
+        ],
+        "broken": [],
+        "a_final_ex": 80.0,
+        "b_final_ex": 93.3,
+        "mcnemar_p": 0.5,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout batch 2": {
+        "n": 40,
+        "a_correct": 32,
+        "b_correct": 32,
+        "fixed": [
+          "h18",
+          "h42"
+        ],
+        "broken": [
+          "h45",
+          "h54"
+        ],
+        "a_final_ex": 80.0,
+        "b_final_ex": 80.0,
+        "mcnemar_p": 1.0,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      }
+    }
+  },
+  "v2: Llama 3.2 3B -> Qwen2.5-Coder 7B run 1": {
+    "a": [
+      "v2",
+      "v2_batch2"
+    ],
+    "b": [
+      "qwen2.5-coder-7b/v2_run1"
+    ],
+    "by_split": {
+      "all": {
+        "n": 100,
+        "a_correct": 60,
+        "b_correct": 78,
+        "fixed": [
+          "h08",
+          "h12",
+          "h14",
+          "h15",
+          "h19",
+          "h26",
+          "h33",
+          "h34",
+          "h35",
+          "h37",
+          "h39",
+          "h41",
+          "h44",
+          "h46",
+          "h49",
+          "h52",
+          "h53",
+          "q06",
+          "q22",
+          "q29",
+          "q31",
+          "q32",
+          "q39"
+        ],
+        "broken": [
+          "h11",
+          "h31",
+          "h36",
+          "q23",
+          "q26"
+        ],
+        "a_final_ex": 60.0,
+        "b_final_ex": 78.0,
+        "mcnemar_p": 0.0009,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "dev": {
+        "n": 45,
+        "a_correct": 32,
+        "b_correct": 36,
+        "fixed": [
+          "q06",
+          "q22",
+          "q29",
+          "q31",
+          "q32",
+          "q39"
+        ],
+        "broken": [
+          "q23",
+          "q26"
+        ],
+        "a_final_ex": 71.1,
+        "b_final_ex": 80.0,
+        "mcnemar_p": 0.2891,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout": {
+        "n": 55,
+        "a_correct": 28,
+        "b_correct": 42,
+        "fixed": [
+          "h08",
+          "h12",
+          "h14",
+          "h15",
+          "h19",
+          "h26",
+          "h33",
+          "h34",
+          "h35",
+          "h37",
+          "h39",
+          "h41",
+          "h44",
+          "h46",
+          "h49",
+          "h52",
+          "h53"
+        ],
+        "broken": [
+          "h11",
+          "h31",
+          "h36"
+        ],
+        "a_final_ex": 50.9,
+        "b_final_ex": 76.4,
+        "mcnemar_p": 0.0026,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout batch 1": {
+        "n": 15,
+        "a_correct": 9,
+        "b_correct": 12,
+        "fixed": [
+          "h08",
+          "h12",
+          "h14",
+          "h15"
+        ],
+        "broken": [
+          "h11"
+        ],
+        "a_final_ex": 60.0,
+        "b_final_ex": 80.0,
+        "mcnemar_p": 0.375,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      },
+      "holdout batch 2": {
+        "n": 40,
+        "a_correct": 19,
+        "b_correct": 30,
+        "fixed": [
+          "h19",
+          "h26",
+          "h33",
+          "h34",
+          "h35",
+          "h37",
+          "h39",
+          "h41",
+          "h44",
+          "h46",
+          "h49",
+          "h52",
+          "h53"
+        ],
+        "broken": [
+          "h31",
+          "h36"
+        ],
+        "a_final_ex": 47.5,
+        "b_final_ex": 75.0,
+        "mcnemar_p": 0.0074,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
+      }
+    }
   }
 }
