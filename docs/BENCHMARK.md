@@ -33,3 +33,17 @@ heavy-tailed customer sizes and slower shipping to Norway, Spain and Italy.
 | tickets | 4 | What percentage of resolved tickets were resolved within 24 hours? |
 | multi_step | 4 | How many customers placed an order in 2025 but none in 2026? |
 | follow_up | 3 | "And in 2025?" after "Revenue by region in 2026" |
+
+## Held-out questions
+
+55 held-out questions are only scored, never used to change a prompt:
+
+- **Batch 1**, `h01` to `h15`: written after the v1 error analysis, in 8 of the 9 categories (no
+  follow-up). With the 45 dev questions they are the 60 questions of the v1 and v2 runs in
+  `results/v1/` and `results/v2/`.
+- **Batch 2**, `h16` to `h55` (`"batch": 2` in `eval/questions.jsonl`): 5 per category in the
+  same 8 categories, written and committed with their gold SQL before any model was run on them
+  (git history shows the order). They were written after the v3 views were proposed in the
+  README but before v3 was built. The same person wrote the questions, the gold SQL and the
+  prompts, so the held-out questions test against new wording, not against an outside view of
+  what users ask.

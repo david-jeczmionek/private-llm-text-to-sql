@@ -80,12 +80,13 @@ variance: data ## Serve Qwen2.5-Coder 7B; run v2 on all 100 questions 3 times in
 rescore-benchmark: data ## Recompute the benchmark scores from the saved queries (no model, no Spider data)
 	$(PY) -m eval.run_eval --prompt v1 --rescore
 	$(PY) -m eval.run_eval --prompt v2 --rescore
+	$(PY) -m eval.run_eval --prompt v1 --rescore --out results/v1_batch2
+	$(PY) -m eval.run_eval --prompt v2 --rescore --out results/v2_batch2
+	$(PY) -m eval.run_eval --prompt v3 --rescore
 	$(PY) -m eval.plot
+	$(PY) -m eval.compare
 
-rescore: data ## Recompute every score from the saved queries (no model; needs Spider data)
-	$(PY) -m eval.run_eval --prompt v1 --rescore
-	$(PY) -m eval.run_eval --prompt v2 --rescore
-	$(PY) -m eval.plot
+rescore: rescore-benchmark ## Recompute every score from the saved queries (no model; needs Spider data)
 	for m in $(SPIDER_MODELS); do \
 	  $(PY) -m eval.run_spider --tag $$m --rescore && $(PY) -m eval.spider_official_cli --tag $$m || exit 1; \
 	done

@@ -1,0 +1,31 @@
+{
+  "model": "Llama 3.2 3B Instruct (Q4_K_M)",
+  "prompt": "v2",
+  "hardware": "Apple M3 Pro, llama.cpp in Docker, 8 CPU threads",
+  "date": "2026-12-16",
+  "attempts_allowed": 3,
+  "order_seed": null,
+  "batch": 2,
+  "n_questions": 40,
+  "first_attempt_ex": 42.5,
+  "final_ex": 47.5,
+  "strict_ex": 32.5,
+  "executable": 90.0,
+  "fixed_by_self_correction": 2,
+  "answers_with_untraced_numbers": 0,
+  "answers_explained": 36,
+  "one_row_answers_stating_value": "21/22",
+  "one_row_non_null_answers_stating_value": "21/21",
+  "sql_seconds_median": 4.5,
+  "sql_seconds_p90": 10.7,
+  "total_seconds_median": 7.5,
+  "by_split": {
+    "holdout": {
+      "n": 40,
+      "first_attempt_ex": 42.5,
+      "final_ex": 47.5,
+      "strict_ex": 32.5
+    }
+  },
+  "by_category_dev": {}
+}

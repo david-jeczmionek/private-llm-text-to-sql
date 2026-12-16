@@ -1,0 +1,106 @@
+{
+  "model": "Llama 3.2 3B Instruct (Q4_K_M)",
+  "prompt": "v3",
+  "hardware": "Apple M3 Pro, llama.cpp in Docker, 8 CPU threads",
+  "date": "2026-12-16",
+  "attempts_allowed": 3,
+  "order_seed": null,
+  "batch": "all",
+  "n_questions": 100,
+  "first_attempt_ex": 57.0,
+  "final_ex": 65.0,
+  "strict_ex": 48.0,
+  "executable": 94.0,
+  "fixed_by_self_correction": 8,
+  "answers_with_untraced_numbers": 7,
+  "answers_explained": 94,
+  "one_row_answers_stating_value": "40/47",
+  "one_row_non_null_answers_stating_value": "40/44",
+  "sql_seconds_median": 3.6,
+  "sql_seconds_p90": 10.6,
+  "total_seconds_median": 5.9,
+  "by_split": {
+    "dev": {
+      "n": 45,
+      "first_attempt_ex": 66.7,
+      "final_ex": 75.6,
+      "strict_ex": 55.6
+    },
+    "holdout": {
+      "n": 55,
+      "first_attempt_ex": 49.1,
+      "final_ex": 56.4,
+      "strict_ex": 41.8
+    }
+  },
+  "holdout_by_batch": {
+    "batch 1": {
+      "n": 15,
+      "first_attempt_ex": 60.0,
+      "final_ex": 60.0,
+      "strict_ex": 46.7
+    },
+    "batch 2": {
+      "n": 40,
+      "first_attempt_ex": 45.0,
+      "final_ex": 55.0,
+      "strict_ex": 40.0
+    }
+  },
+  "by_category_dev": {
+    "aggregate": {
+      "n": 8,
+      "first_attempt_ex": 62.5,
+      "final_ex": 87.5,
+      "strict_ex": 87.5
+    },
+    "group_by": {
+      "n": 6,
+      "first_attempt_ex": 100.0,
+      "final_ex": 100.0,
+      "strict_ex": 100.0
+    },
+    "ranking": {
+      "n": 6,
+      "first_attempt_ex": 83.3,
+      "final_ex": 83.3,
+      "strict_ex": 0.0
+    },
+    "time_series": {
+      "n": 4,
+      "first_attempt_ex": 50.0,
+      "final_ex": 50.0,
+      "strict_ex": 50.0
+    },
+    "business_rule": {
+      "n": 5,
+      "first_attempt_ex": 80.0,
+      "final_ex": 80.0,
+      "strict_ex": 80.0
+    },
+    "join": {
+      "n": 5,
+      "first_attempt_ex": 20.0,
+      "final_ex": 40.0,
+      "strict_ex": 20.0
+    },
+    "tickets": {
+      "n": 4,
+      "first_attempt_ex": 50.0,
+      "final_ex": 75.0,
+      "strict_ex": 50.0
+    },
+    "multi_step": {
+      "n": 4,
+      "first_attempt_ex": 50.0,
+      "final_ex": 50.0,
+      "strict_ex": 25.0
+    },
+    "follow_up": {
+      "n": 3,
+      "first_attempt_ex": 100.0,
+      "final_ex": 100.0,
+      "strict_ex": 66.7
+    }
+  }
+}

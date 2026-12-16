@@ -1,0 +1,213 @@
+{
+  "Llama 3.2 3B: v1 -> v2": {
+    "a": [
+      "v1",
+      "v1_batch2"
+    ],
+    "b": [
+      "v2",
+      "v2_batch2"
+    ],
+    "by_split": {
+      "all": {
+        "n": 100,
+        "a_correct": 55,
+        "b_correct": 60,
+        "fixed": [
+          "h03",
+          "h16",
+          "h23",
+          "h36",
+          "h40",
+          "h43",
+          "h48",
+          "h50",
+          "q10",
+          "q23",
+          "q26"
+        ],
+        "broken": [
+          "h08",
+          "h26",
+          "h33",
+          "h41",
+          "h46",
+          "h52"
+        ],
+        "mcnemar_p": 0.3323
+      },
+      "dev": {
+        "n": 45,
+        "a_correct": 29,
+        "b_correct": 32,
+        "fixed": [
+          "q10",
+          "q23",
+          "q26"
+        ],
+        "broken": [],
+        "mcnemar_p": 0.25
+      },
+      "holdout": {
+        "n": 55,
+        "a_correct": 26,
+        "b_correct": 28,
+        "fixed": [
+          "h03",
+          "h16",
+          "h23",
+          "h36",
+          "h40",
+          "h43",
+          "h48",
+          "h50"
+        ],
+        "broken": [
+          "h08",
+          "h26",
+          "h33",
+          "h41",
+          "h46",
+          "h52"
+        ],
+        "mcnemar_p": 0.7905
+      },
+      "holdout batch 1": {
+        "n": 15,
+        "a_correct": 9,
+        "b_correct": 9,
+        "fixed": [
+          "h03"
+        ],
+        "broken": [
+          "h08"
+        ],
+        "mcnemar_p": 1.0
+      },
+      "holdout batch 2": {
+        "n": 40,
+        "a_correct": 17,
+        "b_correct": 19,
+        "fixed": [
+          "h16",
+          "h23",
+          "h36",
+          "h40",
+          "h43",
+          "h48",
+          "h50"
+        ],
+        "broken": [
+          "h26",
+          "h33",
+          "h41",
+          "h46",
+          "h52"
+        ],
+        "mcnemar_p": 0.7744
+      }
+    }
+  },
+  "Llama 3.2 3B: v2 -> v3": {
+    "a": [
+      "v2",
+      "v2_batch2"
+    ],
+    "b": [
+      "v3"
+    ],
+    "by_split": {
+      "all": {
+        "n": 100,
+        "a_correct": 60,
+        "b_correct": 65,
+        "fixed": [
+          "h01",
+          "h18",
+          "h26",
+          "h33",
+          "h34",
+          "h42",
+          "h44",
+          "q06",
+          "q29",
+          "q35"
+        ],
+        "broken": [
+          "h02",
+          "h23",
+          "h31",
+          "h36",
+          "q21"
+        ],
+        "mcnemar_p": 0.3018
+      },
+      "dev": {
+        "n": 45,
+        "a_correct": 32,
+        "b_correct": 34,
+        "fixed": [
+          "q06",
+          "q29",
+          "q35"
+        ],
+        "broken": [
+          "q21"
+        ],
+        "mcnemar_p": 0.625
+      },
+      "holdout": {
+        "n": 55,
+        "a_correct": 28,
+        "b_correct": 31,
+        "fixed": [
+          "h01",
+          "h18",
+          "h26",
+          "h33",
+          "h34",
+          "h42",
+          "h44"
+        ],
+        "broken": [
+          "h02",
+          "h23",
+          "h31",
+          "h36"
+        ],
+        "mcnemar_p": 0.5488
+      },
+      "holdout batch 1": {
+        "n": 15,
+        "a_correct": 9,
+        "b_correct": 9,
+        "fixed": [
+          "h01"
+        ],
+        "broken": [
+          "h02"
+        ],
+        "mcnemar_p": 1.0
+      },
+      "holdout batch 2": {
+        "n": 40,
+        "a_correct": 19,
+        "b_correct": 22,
+        "fixed": [
+          "h18",
+          "h26",
+          "h33",
+          "h34",
+          "h42",
+          "h44"
+        ],
+        "broken": [
+          "h23",
+          "h31",
+          "h36"
+        ],
+        "mcnemar_p": 0.5078
+      }
+    }
+  }
+}

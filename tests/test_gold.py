@@ -1,6 +1,7 @@
 """Every gold query runs and returns rows, and the seeded database gives the gold answers recorded
 with the committed results."""
 
+import json
 from pathlib import Path
 
 from t2sql import db, seed
@@ -16,17 +17,33 @@ def test_gold_queries_run_and_return_rows():
         assert r["rows"] and not r["truncated"], q["id"]
 
 
+# Every committed benchmark run: results/<prompt>/ and the runs written with --out.
+RUNS = sorted(
+    p.parent
+    for p in (ROOT / "results").rglob("records.jsonl")
+    if "spider" not in p.parts and "rounding_check" not in p.parts
+)
+
+
 def test_gold_answers_match_the_committed_runs():
-    """A change to seed.py that moves a gold answer fails here, not only in `make rescore`."""
+    """A change to seed.py that moves a gold answer fails here, not only in `make rescore`. Each
+    run covers the questions of the batch it was run on (summary.json), and v1 and v2 in
+    results/<prompt>/ were run before the second batch of held-out questions was written."""
     gold_sql = {q["id"]: q["gold_sql"] for q in QUESTIONS}
-    first_batch = sorted(q["id"] for q in QUESTIONS if q.get("batch", 1) == 1)
-    for version in ("v1", "v2"):  # run before the second batch of held-out questions was written
-        records = read_jsonl(ROOT / "results" / version / "records.jsonl")
-        assert sorted(r["id"] for r in records) == first_batch, version
+    assert {ROOT / "results" / "v1", ROOT / "results" / "v2"} <= set(RUNS)
+    for run in RUNS:
+        batch = json.loads((run / "summary.json").read_text()).get("batch", 1)
+        if run.name in ("v1", "v2"):
+            assert batch == 1
+        expected = sorted(
+            q["id"] for q in QUESTIONS if batch == "all" or q.get("batch", 1) == batch
+        )
+        records = read_jsonl(run / "records.jsonl")
+        assert sorted(r["id"] for r in records) == expected, run.name
         for r in records:
-            assert r["gold_sql"] == gold_sql[r["id"]], (version, r["id"])
+            assert r["gold_sql"] == gold_sql[r["id"]], (run.name, r["id"])
             rows = db.run_query(db.validate(r["gold_sql"]))["rows"][:5]
-            assert rows == r["gold_rows"], (version, r["id"])
+            assert rows == r["gold_rows"], (run.name, r["id"])
 
 
 def test_ids_unique():
