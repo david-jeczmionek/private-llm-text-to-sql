@@ -102,3 +102,33 @@ def test_execute_rounds_floats_to_two_decimals():
         assert db.execute(conn, "SELECT 1.23456789")["rows"] == [[1.234568]]
     finally:
         db.FLOAT_DECIMALS = old
+
+
+def test_v3_views_only_in_the_v3_prompt_and_agree_with_the_tables():
+    from t2sql import pipeline, seed
+
+    for version in ("v1", "v2"):
+        assert not any(f"VIEW {v}" in pipeline.sql_system(version) for v in seed.V3_VIEWS)
+    v3 = pipeline.sql_system("v3")
+    assert "VIEW order_overview" in v3 and "days_to_ship -- NULL if not shipped" in v3
+    assert "VIEW ticket_overview" in v3 and pipeline.RULES_V2 in v3
+
+    def one(sql):
+        return run(sql)["rows"][0]
+
+    assert one("SELECT COUNT(*) FROM order_overview") == one("SELECT COUNT(*) FROM orders")
+    sold, revenue = one(
+        "SELECT (SELECT SUM(order_value) FROM order_overview WHERE is_sold),"
+        " (SELECT SUM(revenue) FROM sales_lines)"
+    )
+    assert abs(sold - revenue) < 0.01 * one("SELECT COUNT(*) FROM orders")[0]  # per-row rounding
+    assert one(
+        "SELECT COUNT(*) FROM order_overview v JOIN orders o USING (order_id)"
+        " WHERE v.days_to_ship IS NOT julianday(o.shipped_date) - julianday(o.order_date)"
+    ) == [0]
+    assert one(
+        "SELECT COUNT(*) FROM ticket_overview WHERE is_resolved != (hours_to_resolve IS NOT NULL)"
+    ) == [0]
+    assert one("SELECT COUNT(*) FROM ticket_overview") == one(
+        "SELECT COUNT(*) FROM support_tickets"
+    )

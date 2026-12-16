@@ -318,9 +318,56 @@ NAME_B = [
 ]
 
 
+# Views added for prompt v3: the business rules that the v2 prompt states in words (count orders
+# from orders with every status, durations with julianday) built into the schema instead. They are
+# in every database, but only the v3 prompt shows them, so the v1 and v2 prompts are unchanged.
+# name -> (description, SQL, {column: description})
+V3_VIEWS = {
+    "order_overview": (
+        "One row per ORDER, EVERY status (cancelled and returned included). Use it to count orders, "
+        "statuses, channels and shipping times.",
+        """
+CREATE VIEW order_overview AS
+SELECT o.order_id, o.order_date, o.status, o.channel, o.customer_id,
+       c.company_name AS customer_name, c.segment, c.country, c.region,
+       o.status NOT IN ('cancelled', 'returned') AS is_sold,
+       o.shipped_date,
+       julianday(o.shipped_date) - julianday(o.order_date) AS days_to_ship,
+       (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.order_id) AS n_lines,
+       (SELECT round(SUM(oi.quantity * oi.unit_price * (1 - oi.discount)), 2)
+          FROM order_items oi WHERE oi.order_id = o.order_id) AS order_value
+FROM orders o
+JOIN customers c ON c.customer_id = o.customer_id
+""",
+        {
+            "is_sold": "1 unless cancelled or returned",
+            "days_to_ship": "NULL if not shipped",
+            "order_value": "EUR after discount, whatever the status; revenue = order_value of sold orders",
+        },
+    ),
+    "ticket_overview": (
+        "One row per support ticket, with the customer and the resolution time.",
+        """
+CREATE VIEW ticket_overview AS
+SELECT t.ticket_id, t.opened_at, t.resolved_at, t.category, t.priority, t.csat_score,
+       t.order_id, t.customer_id, c.company_name AS customer_name, c.segment, c.country, c.region,
+       t.resolved_at IS NOT NULL AS is_resolved,
+       (julianday(t.resolved_at) - julianday(t.opened_at)) * 24 AS hours_to_resolve
+FROM support_tickets t
+JOIN customers c ON c.customer_id = t.customer_id
+""",
+        {
+            "hours_to_resolve": "NULL while the ticket is open",
+            "csat_score": "satisfaction 1-5, NULL if not rated",
+        },
+    ),
+}
+
+
 def docs() -> dict[str, tuple[str, dict[str, str]]]:
     """table/view -> (description, {column: description incl. foreign key})."""
     out = {VIEW_NAME: (VIEW_DOC, {})}
+    out.update({name: (doc, col_docs) for name, (doc, _, col_docs) in V3_VIEWS.items()})
     for name, (doc, cols) in TABLES.items():
         col_docs = {}
         for col, _, constraint, cdoc in cols:
@@ -582,6 +629,8 @@ def build(path: Path, end: dt.date) -> dict[str, int]:
                 ([_sql_value(v) for v in row] for row in data[name]),
             )
         conn.execute(VIEW_SQL)
+        for _, view_sql, _ in V3_VIEWS.values():
+            conn.execute(view_sql)
         conn.execute("CREATE INDEX orders_date ON orders(order_date)")
         conn.execute("CREATE INDEX items_product ON order_items(product_id)")
         conn.execute("CREATE INDEX tickets_customer ON support_tickets(customer_id)")

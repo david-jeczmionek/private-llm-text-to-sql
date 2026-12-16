@@ -128,15 +128,19 @@ def date_range() -> tuple[str, str]:
     return _date_range
 
 
-def schema_prompt() -> str:
-    """Compact rendering for the LLM. The view only lists column names: it is self-explanatory."""
+def schema_prompt(v3_views: bool = False) -> str:
+    """Compact rendering for the LLM. A view lists its column names, then the columns that have a
+    comment. The views of seed.V3_VIEWS are left out unless v3_views is true (prompt v3)."""
     out = []
     for t in schema():
+        if t["name"] in seed.V3_VIEWS and not v3_views:
+            continue
         out.append(
             f"{t['kind'].upper()} {t['name']}" + (f" -- {t['comment']}" if t["comment"] else "")
         )
         if t["kind"] == "view":
             out.append("  " + ", ".join(c["name"] for c in t["columns"]))
+            out += [f"  {c['name']} -- {c['comment']}" for c in t["columns"] if c["comment"]]
         else:
             for c in t["columns"]:
                 out.append(

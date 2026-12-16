@@ -86,7 +86,7 @@ ANSWER_SYSTEM_V2 = ANSWER_SYSTEM.replace(
     "\n- If the result is empty, say no matching data was found.", ""
 )
 NO_DATA = "No matching data was found."
-VERSIONS = ("v1", "v2")
+VERSIONS = ("v1", "v2", "v3")
 DEFAULT_VERSION = "v2"
 
 # Columns whose total is meaningful (money, counts); summing a percentage or an average is not.
@@ -96,17 +96,19 @@ _ADDITIVE = re.compile(
 
 
 def sql_system(version: str = DEFAULT_VERSION) -> str:
-    """v1: the initial prompt, before the error analysis. v2: v1 plus RULES_V2."""
+    """v1: the initial prompt, before the error analysis. v2: v1 plus RULES_V2. v3: v2 plus the
+    views of seed.V3_VIEWS in the schema (orders with every status and days_to_ship, tickets with
+    hours_to_resolve); the rules stay, so v3 against v2 measures the views alone."""
     first, last = db.date_range()
     year = int(last[:4])
     return SQL_SYSTEM.format(
         company=COMPANY,
         first=first,
         last=last,
-        schema=db.schema_prompt(),
+        schema=db.schema_prompt(v3_views=version == "v3"),
         year=year,
         last_year=year - 1,
-        extra_rules=RULES_V2 if version == "v2" else "",
+        extra_rules=RULES_V2 if version in ("v2", "v3") else "",
     )
 
 
@@ -202,16 +204,16 @@ def explain(
 ) -> dict:
     """One to three sentences about the result, plus the numbers in them that could not be traced.
 
-    v2: an empty (or all-NULL) result is answered in code, without the model, and a one-row result
-    is shown as "column: value" lines. In v1 the 3B model often read a one-row table such as
+    v2 and v3: an empty (or all-NULL) result is answered in code, without the model, and a one-row
+    result is shown as "column: value" lines. In v1 the 3B model often read a one-row table such as
     "num_orders / 2598" as empty and replied that no data was found.
     """
-    if version == "v2" and _is_empty(result):
+    if version != "v1" and _is_empty(result):
         return {"answer": NO_DATA, "llm_seconds": 0.0, "unverified": []}
     facts = computed_facts(result, sql)
-    one_row = version == "v2" and len(result["rows"]) == 1
+    one_row = version != "v1" and len(result["rows"]) == 1
     table = _as_lines(result) if one_row else _as_csv(result, limit=40)
-    system = ANSWER_SYSTEM_V2 if version == "v2" else ANSWER_SYSTEM
+    system = ANSWER_SYSTEM if version == "v1" else ANSWER_SYSTEM_V2
     reply = llm.complete(
         [
             {"role": "system", "content": system.format(company=COMPANY)},
