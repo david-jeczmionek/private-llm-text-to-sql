@@ -35,6 +35,10 @@
       "n": 40,
       "first_attempt_ex": 40.0,
       "final_ex": 42.5,
+      "final_ex_wilson95": [
+        28.5,
+        57.8
+      ],
       "strict_ex": 30.0
     }
   },

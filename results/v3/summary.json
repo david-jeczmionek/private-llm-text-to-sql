@@ -35,12 +35,20 @@
       "n": 45,
       "first_attempt_ex": 66.7,
       "final_ex": 75.6,
+      "final_ex_wilson95": [
+        61.3,
+        85.8
+      ],
       "strict_ex": 55.6
     },
     "holdout": {
       "n": 55,
       "first_attempt_ex": 49.1,
       "final_ex": 56.4,
+      "final_ex_wilson95": [
+        43.3,
+        68.6
+      ],
       "strict_ex": 41.8
     }
   },
@@ -49,12 +57,20 @@
       "n": 15,
       "first_attempt_ex": 60.0,
       "final_ex": 60.0,
+      "final_ex_wilson95": [
+        35.7,
+        80.2
+      ],
       "strict_ex": 46.7
     },
     "batch 2": {
       "n": 40,
       "first_attempt_ex": 45.0,
       "final_ex": 55.0,
+      "final_ex_wilson95": [
+        39.8,
+        69.3
+      ],
       "strict_ex": 40.0
     }
   },
@@ -63,54 +79,90 @@
       "n": 8,
       "first_attempt_ex": 62.5,
       "final_ex": 87.5,
+      "final_ex_wilson95": [
+        52.9,
+        97.8
+      ],
       "strict_ex": 87.5
     },
     "group_by": {
       "n": 6,
       "first_attempt_ex": 100.0,
       "final_ex": 100.0,
+      "final_ex_wilson95": [
+        61.0,
+        100.0
+      ],
       "strict_ex": 100.0
     },
     "ranking": {
       "n": 6,
       "first_attempt_ex": 83.3,
       "final_ex": 83.3,
+      "final_ex_wilson95": [
+        43.6,
+        97.0
+      ],
       "strict_ex": 0.0
     },
     "time_series": {
       "n": 4,
       "first_attempt_ex": 50.0,
       "final_ex": 50.0,
+      "final_ex_wilson95": [
+        15.0,
+        85.0
+      ],
       "strict_ex": 50.0
     },
     "business_rule": {
       "n": 5,
       "first_attempt_ex": 80.0,
       "final_ex": 80.0,
+      "final_ex_wilson95": [
+        37.6,
+        96.4
+      ],
       "strict_ex": 80.0
     },
     "join": {
       "n": 5,
       "first_attempt_ex": 20.0,
       "final_ex": 40.0,
+      "final_ex_wilson95": [
+        11.8,
+        76.9
+      ],
       "strict_ex": 20.0
     },
     "tickets": {
       "n": 4,
       "first_attempt_ex": 50.0,
       "final_ex": 75.0,
+      "final_ex_wilson95": [
+        30.1,
+        95.4
+      ],
       "strict_ex": 50.0
     },
     "multi_step": {
       "n": 4,
       "first_attempt_ex": 50.0,
       "final_ex": 50.0,
+      "final_ex_wilson95": [
+        15.0,
+        85.0
+      ],
       "strict_ex": 25.0
     },
     "follow_up": {
       "n": 3,
       "first_attempt_ex": 100.0,
       "final_ex": 100.0,
+      "final_ex_wilson95": [
+        43.9,
+        100.0
+      ],
       "strict_ex": 66.7
     }
   }

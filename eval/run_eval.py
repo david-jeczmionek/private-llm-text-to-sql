@@ -40,6 +40,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+from eval import stats
 from t2sql import db, pipeline, seed
 from t2sql.evaluate import results_match
 from t2sql.jsonl import read_jsonl
@@ -114,10 +115,12 @@ def pct(xs) -> float:
 
 
 def scores(records: list[dict]) -> dict:
+    """Accuracies in percent; final_ex_wilson95 is the 95% Wilson interval of final_ex."""
     return {
         "n": len(records),
         "first_attempt_ex": pct(r["first_attempt_ok"] for r in records),
         "final_ex": pct(r["final_ok"] for r in records),
+        "final_ex_wilson95": list(stats.wilson(sum(r["final_ok"] for r in records), len(records))),
         "strict_ex": pct(r["strict_ok"] for r in records),
     }
 
