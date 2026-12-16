@@ -2,119 +2,117 @@
 
 [![CI](https://github.com/david-jeczmionek/private-llm-text-to-sql/actions/workflows/ci.yml/badge.svg)](https://github.com/david-jeczmionek/private-llm-text-to-sql/actions/workflows/ci.yml)
 
-Ask a company database questions in plain English: a small open-weight model (Llama 3.2 3B,
-4-bit) running on a CPU writes the SQL, the query runs on a locked-down read-only connection,
-and the model explains the result in one to three sentences. On a 60-question benchmark for a
-demo wholesaler database it reaches 71.1% execution accuracy on the 45 dev questions and 60.0%
-on 15 held-out ones (prompt v2), in about 5 seconds per question. On a fixed 200-question subset
-of the public Spider 1.0 dev set the same loop scores 70.4% (Llama 3.2 3B) and 90.4%
-(Qwen2.5-Coder 7B) with the official execution match, weighted to the dev mix.
+Ask a company database questions in plain English. A small open-weight model running on a CPU
+writes the SQL, the query runs on a locked-down read-only connection, and the model explains the
+result in one to three sentences. No question, schema or result leaves the machine.
 
-Execution accuracy (EX) means that the model's query returns the same answer as the gold query.
-No question, schema or result leaves the machine.
+- **Qwen2.5-Coder 7B answers 86.0% of 100 business questions correctly** on a demo wholesaler
+  database (prompt v3, CPU only); Llama 3.2 3B answers 65.0%.
+- **Reruns barely differ:** three 7B runs in shuffled order wrote the same SQL for 96.0% of the
+  questions and scored 78.0% to 80.0%.
+- **Business rules described as views helped the 7B model** (8 questions fixed, 0 to 2 broken,
+  exact McNemar p = 0.008 against its first run) **but not the 3B** (10 fixed, 5 broken,
+  p = 0.30).
+- **40 held-out questions written before any model saw them** are the hardest for Llama: 47.5%
+  with v2, against 71.1% on the dev questions its prompt was tuned on.
+- **On a 200-question Spider 1.0 subset** the loop scores 70.4% (Llama) and 90.4% (Qwen) official
+  execution match ([docs/SPIDER.md](docs/SPIDER.md)).
 
-![Execution accuracy by category and overall, prompt v1 vs v2](docs/images/accuracy_v1_v2.png)
+![Execution accuracy per question split for every run](docs/images/accuracy_by_split.png)
 
-*Left: dev accuracy per question category. Right: overall; v2 helps on the dev questions and does not move the held-out score.*
+*Dev questions shaped the v2 rules; the held-out questions were only scored. Whiskers: the 95%
+Wilson interval of a single run, or the lowest and highest of the three Qwen v2 runs.*
 
-**Demo database benchmark.** Llama 3.2 3B Instruct, Q4_K_M (2.0 GB), llama.cpp in Docker on an
-Apple M3 Pro, 8 CPU threads, no GPU, temperature 0. 60 questions: 45
-**dev** questions used for the error analysis and 15 **held-out** questions written afterwards.
-Per-question output is in [`results/v1/`](results/v1/) and [`results/v2/`](results/v2/).
+## Results on the demo database
 
-| | v1: initial prompt | v2: after error analysis |
-|---|---|---|
-| Execution accuracy, dev (45) | 64.4% | 71.1% |
-| Execution accuracy, held-out (15) | 60.0% | 60.0% |
-| First attempt, all 60 | 60.0% | 66.7% |
-| Strict (no extra columns), all 60 | 45.0% | 50.0% |
-| Some attempt produced a query that runs | 93.3% | 93.3% |
-| One-row results (not all NULL) whose answer states the value correctly | 16 of 20 | 21 of 23 |
-| Answers with a number not found in the result (flagged) | 0 of 56 | 2 of 56 |
-| SQL time per question, median / p90 | 2.7 s / 7.0 s | 2.9 s / 7.7 s |
-| Question to answer, median | 4.9 s | 4.9 s |
+Execution accuracy (EX): the model's query returns the same answer as the gold query (matching
+rule [below](#the-demo-database-and-the-benchmark)). Final answers, after up to three attempts.
+Both models are 4-bit GGUF files (Q4_K_M) served by llama.cpp in Docker on an Apple M3 Pro,
+8 CPU threads, no GPU, temperature 0.
 
-**Spider 1.0 dev, 200-question subset** (20 databases, 50 questions per official hardness
-level), CPU only, 4 threads, temperature 0, 4-bit GGUF models. Full analysis in
-[docs/SPIDER.md](docs/SPIDER.md); raw output in [`results/spider/`](results/spider/).
+| Final EX | Llama 3.2 3B, v1 | Llama 3.2 3B, v2 | Llama 3.2 3B, v3 | Qwen2.5-Coder 7B, v2: mean of 3 runs (range) | Qwen2.5-Coder 7B, v3 |
+|---|---|---|---|---|---|
+| All 100 questions | 55.0% | 60.0% | 65.0% | 79.3% (78.0–80.0) | 86.0% |
+| Dev (45) | 64.4% | 71.1% | 75.6% | 80.0% (every run) | 88.9% |
+| Held-out batch 1 (15) | 60.0% | 60.0% | 60.0% | 80.0% (every run) | 93.3% |
+| Held-out batch 2 (40) | 42.5% | 47.5% | 55.0% | 78.3% (75.0–80.0) | 80.0% |
 
-| | Llama 3.2 3B | Qwen2.5-Coder 7B |
-|---|---|---|
-| **Official execution match, final** (weighted to the dev mix, 95% interval) | **70.4%** (64.1–75.2) | **90.4%** (86.8–92.3) |
-| Official execution match, first attempt (weighted) | 66.4% | 87.3% |
-| Final, correct of 50: easy / medium / hard / extra | 43 / 40 / 30 / 16 | 49 / 50 / 41 / 31 |
-| Final, plain mean over the 200 questions | 64.5% | 85.5% |
-| Repo matcher, final (weighted) | 73.5% | 91.4% |
-| Repo matcher strict, final (weighted) | 72.0% | 88.9% |
-| Official exact set match (official CLI, plain mean; see [below](docs/SPIDER.md#three-ways-to-score-the-same-query)) | 21.5% | 50.5% |
-| Query runs: first attempt / final | 88.0% / 95.5% | 93.5% / 99.0% |
-| Self-correction from database errors: questions fixed (official match) | 7 | 8 |
-| Empty-result repair: triggered / changed the outcome | 16 / 0 | 14 / 0 |
-| SQL time per question, median / p90 | 3.3 s / 11.3 s | 10.3 s / 37.7 s |
-| Wall time for the 200 questions | 20 min | 58 min |
+Per-question output is in each run's directory: [`results/v1/`](results/v1/),
+[`results/v2/`](results/v2/) and [`results/v3/`](results/v3/) for Llama, with the batch-2 runs
+of v1 and v2 in [`results/v1_batch2/`](results/v1_batch2/) and
+[`results/v2_batch2/`](results/v2_batch2/), and
+[`results/qwen2.5-coder-7b/`](results/qwen2.5-coder-7b/) for Qwen. Paired comparisons with exact
+McNemar tests are in [`results/comparisons.json`](results/comparisons.json), and the spread of
+the three Qwen runs in
+[`results/qwen2.5-coder-7b/variance_v2.json`](results/qwen2.5-coder-7b/variance_v2.json). The
+first 60 questions (45 dev and the first 15 held-out) have a more detailed v1 and v2 table in
+[docs/BENCHMARK.md](docs/BENCHMARK.md#first-60-questions-v1-and-v2-in-detail).
 
-"First attempt" is the first query the model wrote; "final" is after up to three attempts and
-the empty-result repair round. "Weighted to the dev mix" re-weights the four hardness levels to
-their share of the full dev set (248 / 446 / 174 / 166 of 1,034 questions), so it estimates
-accuracy on all of Spider dev. Its interval is Bayesian (a Jeffreys posterior per hardness level;
-details in [docs/SPIDER.md](docs/SPIDER.md)).
+**Time per question.** Llama takes a median of 4.9 s from question to answer on the first 60
+questions (`results/v2/summary.json`). The Qwen runs shared the machine with other heavy jobs, so
+their medians of 10.5 to 14.8 s per question are upper bounds, not measurements.
+
+## What the numbers say
+
+- **The 7B code model is better on the same prompt.** Against Llama v2, Qwen's first v2 run fixed
+  23 questions and broke 5 (exact McNemar p < 0.001).
+- **Reruns are close to deterministic.** The only differences between the three Qwen v2 runs are
+  the question order and the server's cache. 96.0% of the questions got the same SQL in every run,
+  and 2 changed verdict (h45 and h54): 78 were right in every run and 80 in at least one. With 100
+  questions the uncertainty that matters is which questions were asked, so prompts and models are
+  compared with paired McNemar tests on the same questions. One run's 95% Wilson interval on the
+  100 questions is far wider than the rerun spread: 77.9–91.5% for Qwen v3 (`final_ex_wilson95`).
+  Llama was run once per prompt, so its rerun spread is not measured.
+- **The views helped Qwen, mostly without being queried.** v3 adds `order_overview` (every order,
+  whatever its status, with `is_sold`, `days_to_ship`, line count and value) and `ticket_overview`
+  (`is_resolved`, `hours_to_resolve`), aimed at the largest v2 failure classes. For Qwen, v3 fixed
+  the same 8 questions against every v2 run and broke only h45 and h54, which also flip between v2
+  runs. Of its queries for the 8 fixed questions, 1 names `ticket_overview` and none names
+  `order_overview` (`fixed_queries_using_v3_views` in `results/comparisons.json`); the others
+  still query `orders`. So the gain seems to come from the view descriptions in the prompt, which
+  spell out that an order count includes every status, more than from the views themselves.
+  Llama's 100 v3 queries name `ticket_overview` twice and `order_overview` never, and its 10 fixes
+  and 5 breaks are no measurable gain.
+- **Prompt rules fixed what they were written for, and little else.** v2 adds four rules, each
+  aimed at one failure class from the v1 dev run. Against v1 it fixed 3 dev questions and broke
+  none (p = 0.25). On the 55 held-out questions it fixed 8 and broke 6 (p = 0.79). The model often
+  ignores the rules: with "never subtract date strings" in the prompt, held-out h14 still computes
+  `resolved_at - opened_at`.
+- **Self-correction from database errors helps a little.** Feeding the error back fixed 1 or 2
+  questions per Llama v1 or v2 run, 8 in Llama's v3 run and 1 in Qwen's first run. Most wrong
+  answers come from queries that run and compute the wrong thing, which no database error can
+  catch.
+- **Fixes in code hold.** v1's answer step told the user "No matching data was found" for 4
+  results that had a value. v2 answers empty results in code, without the model, and shows one-row
+  results as `column: value`. The number check flags figures in an answer that are not in the
+  result: on the first 60 questions it caught both of v2's mis-copied digits (EUR 3,049,224.43
+  written as 2,049,224.43). Details in
+  [docs/BENCHMARK.md](docs/BENCHMARK.md#first-60-questions-v1-and-v2-in-detail).
+
+**Where Llama v2 fails** on the first 60 questions: 19 of them, in seven classes. The largest are
+the `sales_lines` view used where the raw tables are needed (5 questions) and date arithmetic
+without `julianday` (4). The table with examples is in [docs/V2_FAILURES.md](docs/V2_FAILURES.md),
+and there is one row per question in [`results/v2/failures.csv`](results/v2/failures.csv).
+
+## Spider 1.0
+
+On a fixed 200-question subset of the Spider 1.0 dev set (20 databases, 50 questions per official
+hardness level, CPU only, 4 threads, temperature 0) the same loop scores 70.4% (Llama 3.2 3B)
+and 90.4% (Qwen2.5-Coder 7B) official execution match, weighted to the dev mix. The full table,
+the three scoring rules and the error taxonomy are in [docs/SPIDER.md](docs/SPIDER.md), and the
+raw output in [`results/spider/`](results/spider/).
 
 ![Spider execution accuracy by hardness, Llama 3.2 3B vs Qwen2.5-Coder 7B](docs/images/spider_by_hardness.png)
 
 *Correct answers by official hardness level; the gap between the models grows with hardness.*
 
-## What the numbers say
-
-- **A 3B model on a CPU gets about two thirds of business questions right, in about 5 seconds.**
-  Aggregations, group-bys, rankings and follow-up questions mostly work. Joins on the raw
-  tables, durations and multi-step questions often fail.
-- **Self-correction from database errors rarely helps.** 93% of questions get a query that
-  runs. Most wrong answers come from queries that run but compute the wrong thing, which no
-  database error can catch. Feeding errors back fixed 2 questions in v1 and 1 in v2.
-- **Prompt rules fixed what they were written for, and little else.** v2 adds four rules, each
-  aimed at one failure class from the v1 dev run. It fixed 3 dev questions and broke none. On the
-  held-out questions it fixed 1 and broke 1, so on these 15 questions there is no evidence of a
-  gain. The model often ignores the rules: with "never subtract date strings" in the prompt,
-  held-out h14 still computes `resolved_at - opened_at`.
-- **Fixes in code hold.** In v1 the answer step told the user "No matching data was found" for 4
-  results that had a value (for example, 1 discontinued product). v2 answers empty results in
-  code, without the model, and shows one-row results as `column: value`. All 23 non-empty one-row
-  answers now give a value instead of "no data"; two of them mis-copy a digit (next point). An
-  answer counts as stating the value only if it shows one of the row's numbers at the precision it
-  is written with ("EUR 9.7 million" for 9,737,370.3).
-- **The number check catches copying errors.** Two v2 answers mis-copied a digit: EUR
-  3,049,224.43 became 2,049,224.43, and 1,287,656.87 became 1,288,656.87. Both were flagged. v1
-  made no such error on these two questions, so the one-row format may cost some copying accuracy.
-
-**Where v2 still fails:** 19 of 60 questions, in seven classes (the largest: the `sales_lines`
-view used where the raw tables are needed, 5 questions; date arithmetic without `julianday`, 4).
-Table with examples in [docs/V2_FAILURES.md](docs/V2_FAILURES.md); one row per question in
-[`results/v2/failures.csv`](results/v2/failures.csv).
-
-The next step is to move this knowledge out of the prompt and into the schema, which a small
-model cannot ignore: a view of orders with `status` and `days_to_ship`, and a tickets view with
-`hours_to_resolve`. After that, compare a 7–8B model on the same benchmark. Both are a change to
-`seed.py` or `MODEL` followed by a rerun of the evaluation.
-
-
-Spider findings (details, counts and caveats in [docs/SPIDER.md](docs/SPIDER.md)):
-
-- **The 7B code model is far better on these schemas: 90% against 70%.** The gap grows with
-  hardness: on extra-hard questions Qwen gets 31 of 50 and Llama 16.
-- **Self-correction helps a little.** Feeding the database error back fixed 7 (Llama) and 8
-  (Qwen) questions. Every fix followed a "no such column" or "ambiguous column name" error. The
-  remaining failures are queries that run and compute the wrong thing.
-- **The empty-result repair round changed no outcome** (triggered 16 and 14 times), and the
-  official match credits any empty prediction when the gold answer is empty too (12 of the 200
-  questions, mostly on `flight_2`). Leaving them out gives 70.5% and 90.3% weighted.
-- **The scoring rule changes the numbers by 1 to 3 points, not the conclusions.** The repo
-  matcher is the most lenient; the official exact set match (21.5% and 50.5%) mostly measures
-  parser failures and query structure, not answers.
-- **Part of the remaining error is in the gold queries.** Hand-checking found 8 wrong or
-  ambiguous gold queries among the failures of each model; for Llama (26 of 71 failures read)
-  that is a lower bound.
-- **Latency.** The 7B model is about three times slower per question on the same 4 threads;
-  both runs shared the machine with other jobs, so treat the timings as rough.
+- **The gap grows with hardness.** On extra-hard questions Qwen gets 31 of 50 and Llama 16.
+- **Self-correction fixed 7 (Llama) and 8 (Qwen) questions,** every one after a "no such column"
+  or "ambiguous column name" error. The empty-result repair round changed no outcome.
+- **Part of the remaining error is in the gold queries.** Hand-checking found 8 wrong or ambiguous
+  gold queries among the failures of each model.
+- **Spider is public and from 2018,** so both models have probably seen its questions. The demo
+  database above is the better guide to a private schema.
 
 ## Method
 
@@ -128,7 +126,9 @@ question ──► Llama writes SQLite ──► validate ──► run read-onl
 1. **Schema in the prompt.** The live schema is read from SQLite and rendered compactly, with
    business rules in the column comments ("revenue excludes cancelled and returned orders",
    "days to ship = julianday(shipped_date) - julianday(order_date)"). A view, `sales_lines`,
-   has the revenue logic built in, so most business questions need no joins.
+   has the revenue logic built in, so most business questions need no joins. Prompt v3 also
+   shows `order_overview` and `ticket_overview`, two views with the order-status rules, shipping
+   days and resolution hours built in.
 2. **Self-correction.** If the query fails, the SQLite error goes back to the model, which
    gets up to three attempts.
 3. **Arithmetic stays in code.** Totals, minimum and maximum of the result are computed in Python
@@ -164,9 +164,11 @@ recursive query, a 500 MB blob and the row cap.
 The demo database is *Trailhead Outfitters*, a fictional European outdoor-gear wholesaler built
 by [`t2sql/seed.py`](t2sql/seed.py) with a fixed seed (tables, row counts and design in
 [docs/BENCHMARK.md](docs/BENCHMARK.md)).
-[`eval/questions.jsonl`](eval/questions.jsonl): 60 questions with gold SQL. 45 **dev** questions
-in 9 categories were written first. 15 **held-out** questions (`h01` to `h15`, in 8 of the 9
-categories, no follow-up) were written after the v1 error analysis and are used only to score. Categories and examples are in
+[`eval/questions.jsonl`](eval/questions.jsonl): 100 questions with gold SQL. 45 **dev** questions
+in 9 categories were written first. 55 **held-out** questions in 8 of the 9 categories (no
+follow-up) are used only to score. Batch 1 (`h01` to `h15`) was written after the v1 error
+analysis. Batch 2 (`h16` to `h55`, 5 per category) was written and committed with its gold SQL
+before any model was run on it. Categories, examples and the batches are in
 [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 **Matching rule** ([`t2sql/evaluate.py`](t2sql/evaluate.py)). Both queries run on the same
@@ -203,14 +205,19 @@ official Spider scorer is downloaded); the Spider code runs on a tiny fixture da
 - **Pipeline logic** ([`tests/test_pipeline.py`](tests/test_pipeline.py)): self-correction, empty
   results answered in code, the number check and its exemptions.
 - **Gold queries** ([`tests/test_gold.py`](tests/test_gold.py)): every gold query runs and
-  returns rows on the seeded database, and gives the gold rows recorded in `results/v1` and
-  `results/v2`.
+  returns rows on the seeded database and gives the gold rows recorded in every committed run,
+  and each run covers exactly the questions of its batch.
+- **Run comparisons** ([`tests/test_variance.py`](tests/test_variance.py)): the run-to-run
+  report, the paired comparison with its exact McNemar p-values against hand-computed values, the
+  per-view query counts and the figure's per-split counts.
 - **Spider code** ([`tests/test_spider.py`](tests/test_spider.py)): prompt, repair round,
   sampling, intervals, taxonomy rules.
 - **HTTP API** ([`tests/test_app.py`](tests/test_app.py)): routes, request limits, 422 when no
   query runs, 503 when the model server does not answer.
-- **Makefile** ([`tests/test_makefile.py`](tests/test_makefile.py)): the Spider loop stops at the
-  first failed model run and stops its server, so no report is built from partial results.
+- **Makefile** ([`tests/test_makefile.py`](tests/test_makefile.py)): the Spider and variance
+  loops stop at the first failed model run and stop their server, so no report is built from
+  partial results; each model target runs the questions and prompts it names; and
+  `make rescore-benchmark` covers every committed run.
 
 Beyond the unit tests: `make rescore` recomputes every score in `results/` from the saved
 queries and reproduces every file unchanged (checked on a fresh clone). The official Spider
@@ -234,7 +241,7 @@ make venv                      # .venv with Python 3.11 and requirements.txt
 source .venv/bin/activate
 python -m t2sql.seed           # builds data/company.db
 make test                      # no model needed; one test skips without the Spider scorer
-make rescore-benchmark         # recomputes the 60-question scores from the saved queries
+make rescore-benchmark         # recomputes the benchmark scores and figures from the saved queries
 make venv-dev && make lint     # optional: ruff check and format check
 git status --short             # empty: every file under results/ and docs/images/ is reproduced
 ```
@@ -244,18 +251,20 @@ git status --short             # empty: every file under results/ and docs/image
 | Result | Command | Time | Needs |
 |---|---|---|---|
 | Unit tests | `make test` | seconds | nothing |
-| 60-question tables and figure, from saved queries | `make rescore-benchmark` | seconds | nothing |
+| Benchmark scores, comparisons, the Qwen spread and the figures, from saved queries | `make rescore-benchmark` | under a minute | nothing |
 | Spider tables, official scorer, taxonomy, figures, from saved queries | `make venv-spider && make spider-data && make rescore` | under a minute plus the download | 206 MB Spider download |
 | Rounding check | `make rounding-check` | up to a few minutes | Spider data (`make spider-data`) |
-| 60-question benchmark, new model run (v1 and v2) | `make benchmark` | about 5 min per prompt (60 questions at about 5 s) | Docker, 2.0 GB model |
+| First 60 questions, Llama 3.2 3B, v1 and v2 (`results/v1`, `results/v2`) | `make benchmark` | about 5 min per prompt (60 questions at about 5 s) | Docker, 2.0 GB model |
+| Held-out batch 2 with v1 and v2, and v3 on all 100 questions, Llama 3.2 3B | `make heldout` | 180 questions at a median of 5.9 to 7.5 s on a loaded machine | Docker, 2.0 GB model |
+| Qwen2.5-Coder 7B: three v2 runs in shuffled order, then v3 | `make variance` | 400 questions at a median of 10.5 to 14.8 s on a loaded machine | Docker, 4.7 GB model |
 | Spider run, both models | `make spider` | 20 min (Llama 3.2 3B) and 58 min (Qwen2.5-Coder 7B) | Docker, 2.0 GB and 4.7 GB models, Spider data |
-| Everything | `make all` | about 1.5 hours | all of the above |
+| Tests, the first 60 questions and Spider | `make all` | about 1.5 hours | all of the above but `heldout` and `variance` |
 
 `make rescore` re-executes the saved queries, so it checks the scoring code against the committed
 `records.jsonl` files. A new model run gives new records: llama.cpp does not guarantee
 bit-identical output (see Limitations), so expect scores within the sampling interval, not equal.
 Times for the model runs come from `wall_seconds` in `results/spider/*/summary.json` and from the
-median question time in `results/v2/summary.json`.
+median question time in each benchmark run's `summary.json`.
 
 ### Serve a model
 
@@ -283,13 +292,14 @@ curl -s localhost:8000/ask -H 'Content-Type: application/json' \
 ### Run the evaluations step by step
 
 ```bash
-python -m eval.run_eval --prompt v1 --hardware "your machine"   # results/v1/
-python -m eval.run_eval --prompt v2 --hardware "your machine"   # results/v2/
-python -m eval.plot                                             # docs/images/accuracy_v1_v2.png
+python -m eval.run_eval --prompt v1 --batch 1 --hardware "your machine"   # results/v1/, first 60 questions
+python -m eval.run_eval --prompt v2 --batch 1 --hardware "your machine"   # results/v2/
+python -m eval.run_eval --prompt v3 --hardware "your machine"             # results/v3/, all 100
+python -m eval.compare && python -m eval.plot && python -m eval.plot_runs
 ```
 
-Note that these overwrite the committed `results/v1` and `results/v2`; work in a copy of the
-repository if you want to keep the originals.
+Note that these overwrite the committed `results/v1`, `results/v2` and `results/v3`; work in a
+copy of the repository if you want to keep the originals.
 
 ```bash
 make venv-spider                                    # nltk, sqlparse, gdown
@@ -307,18 +317,21 @@ the subset list (it is committed, so this is only needed to check it).
 
 ```text
 t2sql/
-  seed.py       deterministic demo database (schema + business-rule docs in one place)
+  seed.py       deterministic demo database (schema, business-rule docs and the v3 views)
   db.py         read-only SQLite access, schema rendering, validation
   llm.py        client for any OpenAI-compatible endpoint (llama.cpp, Ollama, vLLM)
-  pipeline.py   prompts (v1, v2), SQL generation with self-correction, answer, number check
+  pipeline.py   prompts (v1, v2, v3), SQL generation with self-correction, answer, number check
   evaluate.py   execution-accuracy comparison of two query results
   spider.py     Spider schema prompt, read-only access, wrapper around the official scorer
   app.py        FastAPI: POST /ask, GET /schema, GET /health
   __main__.py   command line: python -m t2sql "question"
 eval/
-  questions.jsonl   60 questions with gold SQL (45 dev, 15 held-out)
+  questions.jsonl   100 questions with gold SQL (45 dev, 55 held-out in two batches)
   run_eval.py       runs (or rescores) the benchmark for one prompt version, writes results/<version>/
-  plot.py           compares the versions (docs/images/accuracy_v1_v2.png)
+  compare.py        paired comparison of runs, exact McNemar test -> results/comparisons.json
+  variance.py       spread of repeated runs -> results/qwen2.5-coder-7b/variance_v2.json
+  plot.py           v1 and v2 on the first 60 questions (docs/images/accuracy_v1_v2.png)
+  plot_runs.py      every run per question split (docs/images/accuracy_by_split.png)
   spider_select.py  fixed, stratified 200-question Spider subset -> spider_subset.json
   run_spider.py     Spider run: first attempt, retries, empty-result repair, three scoring rules
   spider_official_cli.py  the official Spider command-line evaluation on the same predictions
@@ -326,7 +339,10 @@ eval/
   spider_plot.py    Spider figures
   rounding_check.py 2- vs 6-decimal comparison of every saved verdict -> results/rounding_check/
   stats.py          Wilson, stratified normal and stratified Bayesian intervals
-results/v1, v2/     the runs reported above, every question with the model's SQL; v2/failures.csv
+results/v1, v2, v3/ Llama 3.2 3B runs, every question with the model's SQL; v2/failures.csv
+results/v1_batch2, v2_batch2/  v1 and v2 on held-out batch 2
+results/qwen2.5-coder-7b/      three shuffled v2 runs, v3, variance_v2.json
+results/comparisons.json       paired comparisons of the runs
 results/spider/     Spider runs per model, official CLI output, error taxonomy
 results/rounding_check/  effect of db.execute's 2-decimal rounding on every verdict
 docs/            SPIDER.md (Spider analysis), BENCHMARK.md, MATCHING.md, V2_FAILURES.md
@@ -337,22 +353,27 @@ tests/              unit tests (see Validation)
 
 ## Limitations
 
-- 60 questions on one schema is a sanity benchmark, not a leaderboard. The 95% interval is
-  roughly ±13 points on the dev score (n = 45) and ±22 points on the held-out score (n = 15).
-  The v1-to-v2 dev change (3 fixed, 0 broken) is not statistically significant on its own
-  (exact McNemar p = 0.25).
-- The questions were written by someone who knows the schema. Real users ask vaguer questions.
+- 100 questions on one schema is a sanity benchmark, not a leaderboard. The 95% Wilson
+  interval of one run is 56.6–82.3% for Llama v2 on the 45 dev questions and 43.3–68.6% for
+  Llama v3 on the 55 held-out questions (`final_ex_wilson95` in each `summary.json`). Of the
+  paired comparisons on all 100 questions (`results/comparisons.json`), only Qwen against Llama
+  and Qwen v3 against its first v2 run are below p = 0.05. Against the other two v2 runs Qwen v3
+  gives p = 0.11, so its gain from v3 is likely but not settled.
+- The questions were written by someone who knows the schema, and the same person wrote the
+  prompts. Real users ask vaguer questions. Held-out batch 2 was written after the v3 views were
+  proposed, though before v3 was built or any model saw the questions.
 - Four held-out questions (h03, h07, h09, h11) are variants of dev questions (another year or
-  another grouping), and h03, the only held-out question v2 fixed, is dev q10 with a different
-  year. The held-out score is therefore not fully independent of the dev questions.
-- One run at temperature 0. With prompt caching on (as here) llama.cpp does not guarantee
-  bit-identical output across runs or question orders; run-to-run variation was not measured.
+  another grouping), and h03, the only batch-1 question v2 fixed, is dev q10 with a different
+  year. Batch 1 is therefore not fully independent of the dev questions.
+- Run-to-run variation was measured for Qwen2.5-Coder 7B with prompt v2 only (three runs).
+  With prompt caching on, llama.cpp does not guarantee bit-identical output across runs or
+  question orders, and every other run is a single run.
 - **Spider subset.** 200 of the 1,034 dev questions (all 20 dev databases), one run at
   temperature 0. The intervals cover question sampling only, not run-to-run variation.
 - **Spider is public and old (2018)**, so both models have probably seen its questions or
   close copies during training; Qwen2.5-Coder's training data includes text-to-SQL material.
   The scores show what the loop does with these models, not how they would do on a private
-  schema; the 60-question benchmark above is the better guide for that.
+  schema; the demo-database benchmark above is the better guide for that.
 - **Not a leaderboard setting.** Zero-shot with three example rows per table (the
   `CREATE TABLE` plus example rows format of Rajkumar et al., 2022) and a rule to return only the
   requested columns; not comparable with schema-only zero-shot or fine-tuned leaderboard results.

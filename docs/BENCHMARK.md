@@ -47,3 +47,36 @@ heavy-tailed customer sizes and slower shipping to Norway, Spain and Italy.
   README but before v3 was built. The same person wrote the questions, the gold SQL and the
   prompts, so the held-out questions test against new wording, not against an outside view of
   what users ask.
+
+## First 60 questions: v1 and v2 in detail
+
+The first Llama 3.2 3B runs (`results/v1/`, `results/v2/`) cover the 45 dev questions and held-out
+batch 1, before batch 2 was written. Llama 3.2 3B Instruct, Q4_K_M (2.0 GB), llama.cpp in Docker
+on an Apple M3 Pro, 8 CPU threads, temperature 0.
+
+![Execution accuracy by category and overall, prompt v1 vs v2](images/accuracy_v1_v2.png)
+
+*Left: dev accuracy per question category. Right: overall; v2 helps on the dev questions and does
+not move the batch-1 held-out score.*
+
+| | v1: initial prompt | v2: after error analysis |
+|---|---|---|
+| Execution accuracy, dev (45) | 64.4% | 71.1% |
+| Execution accuracy, held-out (15) | 60.0% | 60.0% |
+| First attempt, all 60 | 60.0% | 66.7% |
+| Strict (no extra columns), all 60 | 45.0% | 50.0% |
+| Some attempt produced a query that runs | 93.3% | 93.3% |
+| One-row results (not all NULL) whose answer states the value correctly | 16 of 20 | 21 of 23 |
+| Answers with a number not found in the result (flagged) | 0 of 56 | 2 of 56 |
+| SQL time per question, median / p90 | 2.7 s / 7.0 s | 2.9 s / 7.7 s |
+| Question to answer, median | 4.9 s | 4.9 s |
+
+- **Fixes in code hold.** In v1 the answer step told the user "No matching data was found" for 4
+  results that had a value (for example, 1 discontinued product). v2 answers empty results in
+  code, without the model, and shows one-row results as `column: value`. All 23 non-empty one-row
+  answers now give a value instead of "no data"; two of them mis-copy a digit (next point). An
+  answer counts as stating the value only if it shows one of the row's numbers at the precision it
+  is written with ("EUR 9.7 million" for 9,737,370.3).
+- **The number check catches copying errors.** Two v2 answers mis-copied a digit: EUR
+  3,049,224.43 became 2,049,224.43, and 1,287,656.87 became 1,288,656.87. Both were flagged. v1
+  made no such error on these two questions, so the one-row format may cost some copying accuracy.
