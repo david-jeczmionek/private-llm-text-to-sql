@@ -163,7 +163,8 @@ ambiguity. The per-row labels and reasons are in
   model can see how values are stored), and rules: one read-only `SELECT`, only the columns the
   question asks for, in the order asked. No few-shot examples.
 - **Read-only, again.** Every query runs through the same four layers as the demo
-  (`mode=ro&immutable=1`, authorizer, single statement, progress-handler timeout of 30 s), with
+  (`mode=ro&immutable=1`, authorizer, single statement, progress-handler timeout of 30 s, 1 MB
+  value cap), with
   the row cap raised to 100,000 so that large gold results compare in full. The Spider files are
   also made read-only on disk, because the official scorer's executor opens them read-write, and
   it only scores queries that already ran in the read-only layer.

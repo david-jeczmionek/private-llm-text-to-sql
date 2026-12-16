@@ -151,11 +151,13 @@ The model's SQL is never trusted. Four independent layers in [`t2sql/db.py`](t2s
    changes are denied by the engine itself.
 3. Only a single `SELECT` / `WITH` statement is accepted (semicolons inside string literals
    are fine).
-4. A progress handler stops queries after 5 s and results are capped at 200 rows.
+4. A progress handler stops queries after 5 s, no string or blob may grow past 1 MB
+   (`SQLITE_LIMIT_LENGTH`, so `randomblob(500000000)` fails instead of allocating 500 MB), and
+   results are capped at 200 rows.
 
 [`tests/test_db.py`](tests/test_db.py) checks each layer on its own: a write with the authorizer
 off, a `DELETE` hidden inside a CTE (stopped by the authorizer), a second statement, an endless
-recursive query and the row cap.
+recursive query, a 500 MB blob and the row cap.
 
 ### The demo database and the benchmark
 
@@ -192,7 +194,8 @@ taxonomy are described in [docs/SPIDER.md](docs/SPIDER.md).
 official Spider scorer is downloaded); the Spider code runs on a tiny fixture database. They cover:
 
 - **Read-only guarantees** ([`tests/test_db.py`](tests/test_db.py)): writes, a `DELETE` hidden in
-  a CTE, `PRAGMA`, a second statement, an endless recursive query, the row cap, 2-decimal rounding.
+  a CTE, `PRAGMA`, a second statement, an endless recursive query, a 500 MB blob, the row cap,
+  2-decimal rounding.
 - **Matching rule** ([`tests/test_evaluate.py`](tests/test_evaluate.py)): printed-precision
   tolerance, exact counts, extra columns.
 - **Pipeline logic** ([`tests/test_pipeline.py`](tests/test_pipeline.py)): self-correction, empty

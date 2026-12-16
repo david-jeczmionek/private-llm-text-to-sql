@@ -5,7 +5,9 @@ Defence in depth for LLM-written SQL:
   2. an authorizer lets the engine read and run functions, and nothing else
      (no writes, ATTACH, PRAGMA, schema changes, ...);
   3. only a single SELECT/WITH statement is accepted;
-  4. a progress handler aborts queries after a time budget and results are capped.
+  4. a progress handler aborts queries after a time budget, no string or blob may grow past
+     MAX_VALUE_BYTES (SQLITE_LIMIT_LENGTH: `randomblob(500000000)` would otherwise allocate
+     500 MB), and results are capped.
 
 The same four layers protect any SQLite file (connect_readonly + execute), which is how the
 Spider benchmark databases are queried as well.
@@ -26,6 +28,9 @@ DB_PATH = os.environ.get(
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "company.db"),
 )
 MAX_ROWS = 200
+# Longest string or blob a query may build, far above any stored value: the scores of every
+# committed run are unchanged with the cap (`make rescore`).
+MAX_VALUE_BYTES = 1_000_000
 TIMEOUT_S = 5.0
 # execute() rounds every float it returns to this many decimals, for the model and for the gold
 # query alike. Set T2SQL_FLOAT_DECIMALS=6 to measure how much the rounding matters
@@ -68,6 +73,7 @@ def connect_readonly(path: str | os.PathLike, authorizer: bool = True) -> sqlite
     conn = sqlite3.connect(f"file:{urllib.parse.quote(str(path))}?mode=ro&immutable=1", uri=True)
     conn.text_factory = lambda b: b.decode("utf-8", errors="replace")
     conn.execute("PRAGMA query_only = ON")
+    conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)
     if authorizer:
         conn.set_authorizer(_authorizer)
     return conn

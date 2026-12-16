@@ -63,6 +63,17 @@ def test_slow_query_is_stopped():
     conn.close()
 
 
+def test_huge_values_are_refused_before_they_are_allocated():
+    conn = db.connect_readonly(db.ensure_db())
+    for sql in ("SELECT randomblob(500000000)", "SELECT length(zeroblob(2000000))"):
+        with pytest.raises(db.QueryError, match="too big"):
+            db.execute(conn, sql)
+    assert db.execute(conn, f"SELECT length(randomblob({db.MAX_VALUE_BYTES}))")["rows"] == [
+        [db.MAX_VALUE_BYTES]
+    ]
+    conn.close()
+
+
 def test_results_capped():
     r = run("SELECT order_id FROM orders")
     assert len(r["rows"]) == db.MAX_ROWS and r["truncated"]
