@@ -84,6 +84,15 @@ def run_target(tmp_path: Path, target: str, failing: str = "", *variables: str):
     return result.returncode, log.read_text().splitlines() if log.exists() else []
 
 
+def test_benchmark_reruns_only_the_60_questions_of_results_v1_and_v2(tmp_path):
+    code, calls = run_target(tmp_path, "benchmark")
+    assert code == 0
+    runs = [c for c in calls if c.startswith("python -m eval.run_eval")]
+    assert [r.split()[4] for r in runs] == ["v1", "v2"]
+    assert all("--batch 1 " in r and "--out" not in r for r in runs)
+    assert calls[-2:] == ["docker stop t2sql-llm", "python -m eval.plot"]
+
+
 def test_heldout_runs_three_prompts_then_stops_the_server(tmp_path):
     code, calls = run_target(tmp_path, "heldout")
     assert code == 0

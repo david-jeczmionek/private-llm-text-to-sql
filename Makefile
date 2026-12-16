@@ -46,8 +46,8 @@ data: ## Build the demo database data/company.db
 benchmark: data ## Reproduce the 60-question results: serve Llama 3.2 3B, run prompts v1 and v2, redraw the figure
 	THREADS=$(BENCH_THREADS) $(SERVE)
 	hw="$(HARDWARE), llama.cpp in Docker, $(BENCH_THREADS) CPU threads"; \
-	  $(PY) -m eval.run_eval --prompt v1 --hardware "$$hw" && \
-	  $(PY) -m eval.run_eval --prompt v2 --hardware "$$hw"; \
+	  $(PY) -m eval.run_eval --prompt v1 --batch 1 --hardware "$$hw" && \
+	  $(PY) -m eval.run_eval --prompt v2 --batch 1 --hardware "$$hw"; \
 	  status=$$?; $(DOCKER) stop t2sql-llm; exit $$status
 	$(PY) -m eval.plot
 
