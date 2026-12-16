@@ -34,12 +34,13 @@ import argparse
 import json
 import platform
 import random
+import re
 import statistics
 import time
 from collections import defaultdict
 from pathlib import Path
 
-from t2sql import db, pipeline
+from t2sql import db, pipeline, seed
 from t2sql.evaluate import results_match
 from t2sql.jsonl import read_jsonl
 from t2sql.llm import LLMClient
@@ -121,6 +122,17 @@ def scores(records: list[dict]) -> dict:
     }
 
 
+SCHEMA_OBJECTS = (*seed.TABLES, seed.VIEW_NAME, *seed.V3_VIEWS)
+
+
+def queries_using(records: list[dict]) -> dict[str, int]:
+    """Number of final queries that name each table or view (as a whole word)."""
+    sqls = [r["pred_sql"].lower() for r in records if r.get("pred_sql")]
+    return {
+        name: sum(bool(re.search(rf"\b{name}\b", sql)) for sql in sqls) for name in SCHEMA_OBJECTS
+    }
+
+
 def summarise(records: list[dict], meta: dict) -> dict:
     by_cat, by_split = defaultdict(list), defaultdict(list)
     for r in records:
@@ -148,6 +160,7 @@ def summarise(records: list[dict], meta: dict) -> dict:
         "sql_seconds_median": round(statistics.median(seconds), 1),
         "sql_seconds_p90": round(seconds[int(0.9 * (len(seconds) - 1))], 1),
         "total_seconds_median": round(statistics.median(r["total_seconds"] for r in records), 1),
+        "final_queries_using": queries_using(records),
         "by_split": {k: scores(rs) for k, rs in by_split.items()},
         **(
             {

@@ -83,3 +83,16 @@ def test_compare_counts_fixed_and_broken_per_split():
     assert out["holdout batch 2"] == {
         "n": 1, "a_correct": 0, "b_correct": 1, "fixed": ["h1"], "broken": [], "mcnemar_p": 1.0
     }  # fmt: skip
+
+
+def test_queries_using_counts_whole_names_in_the_final_query():
+    from eval.run_eval import queries_using
+
+    records = [
+        {"pred_sql": "SELECT * FROM order_overview JOIN orders USING (order_id)"},
+        {"pred_sql": "select count(*) from ORDERS"},
+        {"pred_sql": None},
+    ]
+    used = queries_using(records)
+    assert used["orders"] == 2 and used["order_overview"] == 1  # order_items is not orders
+    assert used["order_items"] == 0 and used["sales_lines"] == 0

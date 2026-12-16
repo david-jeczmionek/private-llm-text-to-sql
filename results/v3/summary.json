@@ -19,6 +19,17 @@
   "sql_seconds_median": 3.6,
   "sql_seconds_p90": 10.6,
   "total_seconds_median": 5.9,
+  "final_queries_using": {
+    "employees": 6,
+    "customers": 14,
+    "products": 4,
+    "orders": 23,
+    "order_items": 0,
+    "support_tickets": 16,
+    "sales_lines": 46,
+    "order_overview": 0,
+    "ticket_overview": 2
+  },
   "by_split": {
     "dev": {
       "n": 45,
