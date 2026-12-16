@@ -86,3 +86,13 @@ def test_text_matching_is_case_insensitive_and_trimmed():
     gold = {"columns": cols, "rows": [["Nordics"]]}
     assert results_match(gold, {"columns": cols, "rows": [["  NORDICS "]]})
     assert not results_match(gold, {"columns": cols, "rows": [["Benelux"]]})
+
+
+def test_truncated_results_never_match():
+    # Only the first rows up to the cap were fetched; the rest could differ.
+    rows = [[i] for i in range(3)]
+    full, cut = res(["n"], rows), dict(res(["n"], rows), truncated=True)
+    assert results_match(full, dict(full, truncated=False))
+    assert not results_match(cut, cut)
+    assert not results_match(full, cut)
+    assert not results_match(cut, full)

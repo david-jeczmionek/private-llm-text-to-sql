@@ -12,7 +12,9 @@ and 0.0 agree). Counts must match exactly: when either value is an integer, the 
 it (2 and 2.04 do not agree). Gold queries return only the
 columns the question asks for (for "top 5 products", the product names), and the model may
 return extra columns, such as the revenue next to each product. The strict score, which allows
-no extra columns, is reported as well.
+no extra columns, is reported as well. A result cut off at the row cap (200 rows on the demo
+database, 100,000 in the Spider runs) never matches, on either side, because the rows past the
+cap are unknown.
 
 **Rounding before the comparison.** `db.execute` rounds every float in a result to 2 decimals,
 for the gold query and the model's query alike, so the matcher never sees a difference below

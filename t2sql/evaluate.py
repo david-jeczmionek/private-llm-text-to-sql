@@ -18,6 +18,10 @@ decimal is 0 (15.10 is stored as 15.1) is read at the coarser precision. Integer
 match exactly: when either value is an integer, the other must equal it (2598 and 2598.0 match,
 2 and 2.04 do not).
 
+A truncated result (db.execute stopped at its row cap: 200 rows on the demo database, 100,000 in
+the Spider runs) is never a match, on either side: the rows past the cap are unknown, so the two
+answers cannot be compared in full.
+
 Rounding before the comparison: db.execute rounds every float in a result to 2 decimals (the
 gold query's and the model's), so results_match sees 2-decimal values and a difference below
 0.005 is invisible to it. results/rounding_check compares this with 6 decimals.
@@ -92,7 +96,10 @@ def _rows_equal(gold_rows: list[tuple], pred_rows: list[tuple], ordered: bool) -
 
 
 def results_match(gold: dict, pred: dict, ordered: bool = False, strict: bool = False) -> bool:
-    """gold/pred: {"columns": [...], "rows": [[...], ...]} as returned by db.run_query."""
+    """gold/pred: {"columns": [...], "rows": [[...], ...], "truncated": bool} as returned by
+    db.run_query. A truncated result on either side never matches."""
+    if gold.get("truncated") or pred.get("truncated"):
+        return False
     g_rows, p_rows = gold["rows"], pred["rows"]
     n_gold, n_pred = len(gold["columns"]), len(pred["columns"])
     if len(g_rows) != len(p_rows) or n_pred < n_gold or (strict and n_pred != n_gold):
