@@ -4,10 +4,15 @@
     python -m eval.run_eval --prompt v2           # after the error analysis (default)
     python -m eval.run_eval --limit 5 --no-explain
     python -m eval.run_eval --prompt v2 --rescore # rescore saved records, no model
+    python -m eval.run_eval --prompt v2 --shuffle 1 --out results/qwen2.5-coder-7b/v2_run1
     python -m eval.plot                           # compare the versions
 
-Results go to results/<prompt>/. Questions are split into "dev" (45, used for the error analysis
-that produced v2) and "holdout" (15, written afterwards and only used to score).
+Results go to results/<prompt>/ (or --out). Questions are split into "dev" (45, used for the error
+analysis that produced v2) and "holdout" (55, only used to score): h01-h15 were written after the
+v1 error analysis (batch 1, with the dev questions the 60 questions of the v1 and v2 runs), h16-h55
+later, before any model was run on them (batch 2). --batch 1 runs the 60 questions only.
+--shuffle SEED asks the questions in a random order (records are still written in file order), to
+measure how much a run changes when only the order of the requests changes.
 
 For every question in eval/questions.jsonl the model writes SQL (with up to 3 self-correction
 attempts), the query runs read-only, and its result is compared with the gold query's result
@@ -28,6 +33,7 @@ model is not called; its SQL and answers stay as recorded.
 import argparse
 import json
 import platform
+import random
 import statistics
 import time
 from collections import defaultdict
@@ -75,6 +81,7 @@ def evaluate_one(llm: LLMClient, q: dict, explain: bool, attempts: int, version:
     rec = {
         "id": q["id"],
         "split": q.get("split", "dev"),
+        "batch": q.get("batch", 1),
         "category": q["category"],
         "question": q["question"],
         "gold_sql": q["gold_sql"],
@@ -142,6 +149,16 @@ def summarise(records: list[dict], meta: dict) -> dict:
         "sql_seconds_p90": round(seconds[int(0.9 * (len(seconds) - 1))], 1),
         "total_seconds_median": round(statistics.median(r["total_seconds"] for r in records), 1),
         "by_split": {k: scores(rs) for k, rs in by_split.items()},
+        **(
+            {
+                "holdout_by_batch": {
+                    f"batch {b}": scores([r for r in by_split["holdout"] if r.get("batch", 1) == b])
+                    for b in sorted({r.get("batch", 1) for r in by_split["holdout"]})
+                }
+            }
+            if len({r.get("batch", 1) for r in by_split.get("holdout", [])}) > 1
+            else {}
+        ),
         "by_category_dev": {c: scores(rs) for c, rs in by_cat.items()},
     }
 
@@ -234,6 +251,8 @@ def main() -> None:
     ap.add_argument("--prompt", choices=pipeline.VERSIONS, default=pipeline.DEFAULT_VERSION)
     ap.add_argument("--out", default="", help="default: results/<prompt>")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--batch", type=int, default=0, help="only questions of this batch (1 or 2)")
+    ap.add_argument("--shuffle", type=int, default=None, metavar="SEED", help="random order")
     ap.add_argument("--attempts", type=int, default=pipeline.MAX_SQL_ATTEMPTS)
     ap.add_argument("--no-explain", action="store_true", help="skip the answer sentence (SQL only)")
     ap.add_argument("--model-label", default="Llama 3.2 3B Instruct (Q4_K_M)")
@@ -259,14 +278,20 @@ def main() -> None:
             if changed:
                 print(f"{b['id']}: " + ", ".join(f"{k} {a.get(k)} -> {b.get(k)}" for k in changed))
         meta = json.loads((out / "summary.json").read_text())
-        meta = {k: meta[k] for k in ("model", "prompt", "hardware", "date", "attempts_allowed")}
+        keys = ("model", "prompt", "hardware", "date", "attempts_allowed", "order_seed", "batch")
+        meta = {k: meta[k] for k in keys if k in meta}
     else:
+        if args.batch:
+            questions = [q for q in questions if q.get("batch", 1) == args.batch]
         if args.limit:
             questions = questions[: args.limit]
+        order = list(questions)
+        if args.shuffle is not None:
+            random.Random(args.shuffle).shuffle(order)
         llm = LLMClient()
         llm.wait_ready()
         records = []
-        for q in questions:
+        for q in order:
             rec = evaluate_one(
                 llm, q, explain=not args.no_explain, attempts=args.attempts, version=args.prompt
             )
@@ -283,7 +308,11 @@ def main() -> None:
             "hardware": args.hardware,
             "date": time.strftime("%Y-%m-%d"),
             "attempts_allowed": args.attempts,
+            "order_seed": args.shuffle,
+            "batch": args.batch or "all",
         }
+        position = {q["id"]: i for i, q in enumerate(questions)}
+        records.sort(key=lambda r: position[r["id"]])
     summary = summarise(records, meta)
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "records.jsonl", "w") as f:
