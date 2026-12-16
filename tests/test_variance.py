@@ -60,3 +60,26 @@ def test_shuffle_changes_the_order_asked_not_the_order_written(tmp_path, monkeyp
         assert [r["id"] for r in read_jsonl(tmp_path / "records.jsonl")] == in_file
         meta = json.loads((tmp_path / "summary.json").read_text())
         assert meta["order_seed"] == seed and meta["batch"] == batch
+
+
+def test_mcnemar_exact_matches_hand_computed_values():
+    from eval.compare import mcnemar_exact
+
+    assert mcnemar_exact(3, 0) == 0.25  # 2 * (1/2)^3
+    assert mcnemar_exact(0, 0) == 1.0 and mcnemar_exact(2, 2) == 1.0
+    assert mcnemar_exact(7, 1) == round(2 * (1 + 8) / 2**8, 4)
+
+
+def test_compare_counts_fixed_and_broken_per_split():
+    from eval.compare import compare
+
+    a = [rec("q1", False), rec("q2", True), rec("h1", False, split="holdout", batch=2)]
+    b = [rec("q1", True), rec("q2", False), rec("h1", True, split="holdout", batch=2)]
+    b.append(rec("h9", True, split="holdout"))  # only in b: not compared
+    out = compare(a, b)
+    assert list(out) == ["all", "dev", "holdout", "holdout batch 2"]
+    assert out["all"]["n"] == 3 and out["all"]["fixed"] == ["h1", "q1"]
+    assert out["dev"]["broken"] == ["q2"] and out["dev"]["mcnemar_p"] == 1.0
+    assert out["holdout batch 2"] == {
+        "n": 1, "a_correct": 0, "b_correct": 1, "fixed": ["h1"], "broken": [], "mcnemar_p": 1.0
+    }  # fmt: skip
