@@ -59,3 +59,49 @@ def test_failed_server_start_stops_before_any_run(tmp_path):
     code, calls = spider_runs(tmp_path, python_exit=0, serve_exit=1)
     assert code != 0
     assert calls == ["serve "]  # no run, no report, and no `docker stop` of another container
+
+
+def run_target(tmp_path: Path, target: str, failing: str = "", *variables: str):
+    """Runs a model target with stand-ins; the Python stand-in fails when its command line
+    contains `failing`."""
+    log = tmp_path / "calls.log"
+    stubs = {}
+    for name in ("serve", "docker", "python"):
+        path = tmp_path / name
+        fail = (
+            f'case "$*" in *"{failing}"*) exit 1 ;; esac\n' if failing and name == "python" else ""
+        )
+        path.write_text(f'#!/bin/sh\necho "{name} $*" >> "{log}"\n{fail}exit 0\n')
+        path.chmod(0o755)
+        stubs[name] = path
+    result = subprocess.run(
+        ["make", "--no-print-directory", "-o", "data", target, *variables]
+        + [f"PY={stubs['python']}", f"SERVE={stubs['serve']}", f"DOCKER={stubs['docker']}"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    return result.returncode, log.read_text().splitlines() if log.exists() else []
+
+
+def test_heldout_runs_three_prompts_then_stops_the_server(tmp_path):
+    code, calls = run_target(tmp_path, "heldout")
+    assert code == 0
+    runs = [c for c in calls if c.startswith("python -m eval.run_eval")]
+    assert [r.split()[4] for r in runs] == ["v1", "v2", "v3"]
+    assert "--batch 2 --out results/v1_batch2" in runs[0] and "--batch" not in runs[2]
+    assert calls[-1] == "docker stop t2sql-llm"
+
+
+def test_variance_shuffles_each_run_and_stops_at_the_first_failure(tmp_path):
+    code, calls = run_target(tmp_path, "variance", "", "VARIANCE_RUNS=1 2")
+    assert code == 0
+    assert calls[0] == "serve "
+    runs = [c for c in calls if "eval.run_eval" in c]
+    assert "--shuffle 1" in runs[0] and "--shuffle 2" in runs[1] and "--prompt v3" in runs[2]
+    assert calls[-1].startswith("python -m eval.variance results/qwen2.5-coder-7b/v2_run1 ")
+    (tmp_path / "fail").mkdir()
+    code, calls = run_target(tmp_path / "fail", "variance", "--shuffle 1", "VARIANCE_RUNS=1 2")
+    assert code != 0
+    assert not any("--shuffle 2" in c or "--prompt v3" in c or "eval.variance" in c for c in calls)
+    assert calls[-1] == "docker stop t2sql-llm"

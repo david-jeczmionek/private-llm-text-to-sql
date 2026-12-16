@@ -6,11 +6,13 @@ HARDWARE ?= $(shell uname -sm)
 BENCH_THREADS ?= 8
 SPIDER_THREADS ?= 4
 SPIDER_MODELS ?= llama-3.2-3b qwen2.5-coder-7b
+VARIANCE_THREADS ?= 8
+VARIANCE_RUNS ?= 1 2 3
 SERVE ?= ./scripts/serve_model.sh
 DOCKER ?= docker
 export LLM_URL ?= http://127.0.0.1:8081
 
-.PHONY: help all venv venv-dev venv-spider lint test rounding-check data benchmark rescore rescore-benchmark spider-data spider spider-runs spider-report
+.PHONY: help all venv venv-dev venv-spider lint test rounding-check data benchmark heldout variance rescore rescore-benchmark spider-data spider spider-runs spider-report
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
@@ -48,6 +50,31 @@ benchmark: data ## Reproduce the 60-question results: serve Llama 3.2 3B, run pr
 	  $(PY) -m eval.run_eval --prompt v2 --hardware "$$hw"; \
 	  status=$$?; $(DOCKER) stop t2sql-llm; exit $$status
 	$(PY) -m eval.plot
+
+# Held-out batch 2 (h16-h55, written after the v1 and v2 runs) with the benchmark model: v1 and v2
+# on those 40 questions, v3 on all 100.
+heldout: data ## Serve Llama 3.2 3B; run v1 and v2 on held-out batch 2 and v3 on all 100 questions
+	THREADS=$(BENCH_THREADS) $(SERVE) || exit 1
+	hw="$(HARDWARE), llama.cpp in Docker, $(BENCH_THREADS) CPU threads"; \
+	  $(PY) -m eval.run_eval --prompt v1 --batch 2 --out results/v1_batch2 --hardware "$$hw" && \
+	  $(PY) -m eval.run_eval --prompt v2 --batch 2 --out results/v2_batch2 --hardware "$$hw" && \
+	  $(PY) -m eval.run_eval --prompt v3 --hardware "$$hw"; \
+	  status=$$?; $(DOCKER) stop t2sql-llm; exit $$status
+
+# Run-to-run spread: the same model and prompt several times, each run in its own random order.
+variance: data ## Serve Qwen2.5-Coder 7B; run v2 on all 100 questions 3 times in shuffled order, then v3 once
+	MODEL_NAME=qwen2.5-coder-7b THREADS=$(VARIANCE_THREADS) $(SERVE) || exit 1
+	hw="$(HARDWARE), llama.cpp in Docker, $(VARIANCE_THREADS) CPU threads"; \
+	  label="Qwen2.5-Coder 7B Instruct (Q4_K_M)"; d=results/qwen2.5-coder-7b; status=0; \
+	  for s in $(VARIANCE_RUNS); do \
+	    $(PY) -m eval.run_eval --prompt v2 --shuffle $$s --out $$d/v2_run$$s \
+	      --model-label "$$label" --hardware "$$hw" || { status=1; break; }; \
+	  done; \
+	  [ $$status -eq 0 ] && $(PY) -m eval.run_eval --prompt v3 --out $$d/v3 \
+	    --model-label "$$label" --hardware "$$hw" || status=1; \
+	  $(DOCKER) stop t2sql-llm; [ $$status -eq 0 ] || exit 1
+	$(PY) -m eval.variance $(foreach s,$(VARIANCE_RUNS),results/qwen2.5-coder-7b/v2_run$(s)) \
+	  --out results/qwen2.5-coder-7b/variance_v2.json
 
 # Benchmark part of rescore: needs no Spider data and no model.
 rescore-benchmark: data ## Recompute the benchmark scores from the saved queries (no model, no Spider data)
