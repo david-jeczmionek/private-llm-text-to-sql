@@ -241,7 +241,7 @@ git status --short             # empty: every file under results/ and docs/image
 | Unit tests | `make test` | seconds | nothing |
 | 60-question tables and figure, from saved queries | `make rescore-benchmark` | seconds | nothing |
 | Spider tables, official scorer, taxonomy, figures, from saved queries | `make venv-spider && make spider-data && make rescore` | under a minute plus the download | 206 MB Spider download |
-| Rounding check | `make rounding-check` | seconds | Spider data (`make spider-data`) |
+| Rounding check | `make rounding-check` | up to a few minutes | Spider data (`make spider-data`) |
 | 60-question benchmark, new model run (v1 and v2) | `make benchmark` | about 5 min per prompt (60 questions at about 5 s) | Docker, 2.0 GB model |
 | Spider run, both models | `make spider` | 20 min (Llama 3.2 3B) and 58 min (Qwen2.5-Coder 7B) | Docker, 2.0 GB and 4.7 GB models, Spider data |
 | Everything | `make all` | about 1.5 hours | all of the above |
