@@ -9,7 +9,13 @@ decimal (and never by more than max(0.051, 0.01% of the value)). So `ROUND(x, 1)
 the exact one, but 15.01 and 14.97 do not. A value with a trailing zero (15.10 is stored as 15.1)
 is read at the coarser precision, so a whole-number float also absorbs a small difference (0.04
 and 0.0 agree). Counts must match exactly: when either value is an integer, the other must equal
-it (2 and 2.04 do not agree). Gold queries return only the
+it (2 and 2.04 do not agree). Text is compared case-insensitively after stripping surrounding
+whitespace ('Berlin' and 'berlin ' agree), and NULL matches only NULL. Rows are paired one to
+one: each gold row needs a different predicted row equal to it. Because equality under a
+tolerance is not transitive, the first pairing found can fail where another works (gold 15.0
+and 15.04 against 15.04 and 15.05: 15.0 matches both, 15.04 only 15.04), so a failed quick
+pairing is rechecked with a bipartite matching (`tests/test_evaluate.py` compares it with trying
+every pairing on random rows). Gold queries return only the
 columns the question asks for (for "top 5 products", the product names), and the model may
 return extra columns, such as the revenue next to each product. The strict score, which allows
 no extra columns, is reported as well. A result cut off at the row cap (200 rows on the demo

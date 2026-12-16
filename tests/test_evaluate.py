@@ -1,6 +1,9 @@
+import itertools
+import random
+
 import pytest
 
-from t2sql.evaluate import decimals, results_match, values_equal
+from t2sql.evaluate import _greedy_pairing, _rows_equal, decimals, results_match, values_equal
 
 
 def res(cols, rows):
@@ -96,3 +99,28 @@ def test_truncated_results_never_match():
     assert not results_match(cut, cut)
     assert not results_match(full, cut)
     assert not results_match(cut, full)
+
+
+def test_rows_are_paired_optimally_not_greedily():
+    # 15.0 matches both predicted values, 15.04 only 15.04: taking the first match for 15.0
+    # leaves 15.04 with 15.05, which it does not match; the other pairing works.
+    gold = res(["x"], [[15.0], [15.04]])
+    assert results_match(gold, res(["x"], [[15.04], [15.05]]))
+    assert not results_match(gold, res(["x"], [[15.05], [15.05]]))
+    assert not _greedy_pairing([(15.0,), (15.04,)], [(15.04,), (15.05,)])
+
+
+def test_row_pairing_agrees_with_trying_every_pairing():
+    rng = random.Random(7)
+    values = [15.0, 15.04, 15.05, 14.96, 15.1, 15, "a", "A ", None, 14.95, 15.06]
+    for _ in range(3000):
+        n, k = rng.randint(1, 5), rng.randint(1, 2)
+        gold = [tuple(rng.choice(values) for _ in range(k)) for _ in range(n)]
+        pred = [tuple(rng.choice(values) for _ in range(k)) for _ in range(n)]
+        brute = any(
+            all(all(map(values_equal, g, p)) for g, p in zip(gold, order, strict=True))
+            for order in itertools.permutations(pred)
+        )
+        assert _rows_equal(gold, pred, ordered=False) == brute, (gold, pred)
+        if k == 1:
+            assert results_match(res(["x"], gold), res(["x"], pred)) == brute, (gold, pred)

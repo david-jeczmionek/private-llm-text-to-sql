@@ -172,7 +172,8 @@ categories, no follow-up) were written after the v1 error analysis and are used 
 **Matching rule** ([`t2sql/evaluate.py`](t2sql/evaluate.py)). Both queries run on the same
 database and their results are compared as a multiset of rows; column names, column order and
 row order are ignored, and numbers are compared at the coarser of the two printed precisions
-(41.5 and 41.47 agree, 15.01 and 14.97 do not). Counts must match exactly. The model may return
+(41.5 and 41.47 agree, 15.01 and 14.97 do not). Counts must match exactly, and text is compared
+case-insensitively ('Berlin' and 'berlin' agree). The model may return
 extra columns; the strict score allows none. `db.execute` rounds floats to 2 decimals before
 the comparison; `make rounding-check` shows that 6 decimals change no verdict. Full rule and
 rounding check in [docs/MATCHING.md](docs/MATCHING.md).
@@ -197,7 +198,8 @@ official Spider scorer is downloaded); the Spider code runs on a tiny fixture da
   a CTE, `PRAGMA`, a second statement, an endless recursive query, a 500 MB blob, the row cap,
   2-decimal rounding.
 - **Matching rule** ([`tests/test_evaluate.py`](tests/test_evaluate.py)): printed-precision
-  tolerance, exact counts, extra columns.
+  tolerance, exact counts, extra columns, case-insensitive text, row pairing against trying every
+  pairing.
 - **Pipeline logic** ([`tests/test_pipeline.py`](tests/test_pipeline.py)): self-correction, empty
   results answered in code, the number check and its exemptions.
 - **Gold queries** ([`tests/test_gold.py`](tests/test_gold.py)): every gold query runs and

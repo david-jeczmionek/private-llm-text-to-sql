@@ -18,6 +18,12 @@ decimal is 0 (15.10 is stored as 15.1) is read at the coarser precision. Integer
 match exactly: when either value is an integer, the other must equal it (2598 and 2598.0 match,
 2 and 2.04 do not).
 
+Unordered rows match when each gold row can be paired with a different predicted row equal to it.
+Equality under a tolerance is not transitive, so the first pairing found can fail where another
+succeeds (gold 15.0 and 15.04 against 15.04 and 15.05); when the quick pairing fails, a
+bipartite matching decides. Text is compared case-insensitively, after stripping surrounding
+whitespace ('Berlin' and 'berlin ' agree); NULL matches only NULL.
+
 A truncated result (db.execute stopped at its row cap: 200 rows on the demo database, 100,000 in
 the Spider runs) is never a match, on either side: the rows past the cap are unknown, so the two
 answers cannot be compared in full.
@@ -74,8 +80,93 @@ def _key(v):
 
 
 def _column_compatible(gold_col: list, pred_col: list) -> bool:
+    """Whether the two columns hold the same multiset of values (a necessary condition for a
+    column mapping). Pairing the sorted values is the quick check; under tolerance it can fail
+    where another pairing works, so a failure falls back to the full row pairing."""
     g, p = sorted(gold_col, key=_key), sorted(pred_col, key=_key)
-    return all(values_equal(a, b) for a, b in zip(g, p, strict=False))
+    if all(values_equal(a, b) for a, b in zip(g, p, strict=False)):
+        return True
+    gold_rows, pred_rows = [(v,) for v in gold_col], [(v,) for v in pred_col]
+    return _perfect_pairing(_candidates(gold_rows, pred_rows), len(pred_rows))
+
+
+def _row_key(r):
+    return tuple(_key(v) for v in r)
+
+
+def _greedy_pairing(gold_rows: list[tuple], pred_rows: list[tuple]) -> bool:
+    """Pairs each gold row, in sorted order, with the first unused predicted row equal to it. A
+    pairing it finds is valid; it can miss one, because equality under tolerance is not
+    transitive (gold 15.0 and 15.04 against 15.04 and 15.05: 15.0 takes 15.04, and 15.04 does not
+    match 15.05)."""
+    unused = sorted(pred_rows, key=_row_key)
+    for g in sorted(gold_rows, key=_row_key):
+        for i, p in enumerate(unused):
+            if all(values_equal(a, b) for a, b in zip(g, p, strict=False)):
+                del unused[i]
+                break
+        else:
+            return False
+    return True
+
+
+def _exact_part(row: tuple) -> tuple:
+    """What two rows must share exactly to be equal: the text and NULLs (numbers have a
+    tolerance, so they are left out)."""
+    return tuple(("number",) if _num(v) else _key(v) for v in row)
+
+
+def _candidates(gold_rows: list[tuple], pred_rows: list[tuple]) -> list[list[int]]:
+    """For every gold row, the indices of the predicted rows equal to it. Only rows with the same
+    text and NULLs are compared, and, within those, only rows whose first number is close enough
+    (no two numbers match when they differ by more than max(ABS_TOL, REL_TOL * |gold|))."""
+    buckets: dict[tuple, list[int]] = {}
+    for j, p in enumerate(pred_rows):
+        buckets.setdefault(_exact_part(p), []).append(j)
+    out = []
+    for g in gold_rows:
+        same = buckets.get(_exact_part(g), [])  # numbers in the same columns as g
+        n = next((i for i, v in enumerate(g) if _num(v)), None)
+        if n is not None and math.isfinite(g[n]):
+            width = max(ABS_TOL, REL_TOL * abs(g[n])) * (1 + 1e-6)
+            same = [j for j in same if abs(pred_rows[j][n] - g[n]) <= width]
+        out.append(
+            [
+                j
+                for j in same
+                if all(values_equal(a, b) for a, b in zip(g, pred_rows[j], strict=False))
+            ]
+        )
+    return out
+
+
+def _perfect_pairing(candidates: list[list[int]], n_pred: int) -> bool:
+    """Whether every gold row can be paired with a different predicted row it is equal to
+    (bipartite matching by augmenting paths, Kuhn's algorithm, written without recursion)."""
+    owner = [-1] * n_pred  # owner[j]: the gold row paired with predicted row j
+    partner = [-1] * len(candidates)  # partner[i]: the predicted row paired with gold row i
+    for start in range(len(candidates)):
+        reached_from: dict[int, int] = {}  # predicted row -> the gold row that reached it
+        stack, free = [(start, iter(candidates[start]))], -1
+        while stack and free < 0:
+            i, todo = stack[-1]
+            for j in todo:
+                if j not in reached_from:
+                    reached_from[j] = i
+                    if owner[j] < 0:
+                        free = j
+                    else:
+                        stack.append((owner[j], iter(candidates[owner[j]])))
+                    break
+            else:
+                stack.pop()
+        if free < 0:
+            return False
+        j = free
+        while j >= 0:  # move every pair on the path from `start` to the free row
+            i = reached_from[j]
+            owner[j], partner[i], j = i, j, partner[i]
+    return True
 
 
 def _rows_equal(gold_rows: list[tuple], pred_rows: list[tuple], ordered: bool) -> bool:
@@ -84,15 +175,9 @@ def _rows_equal(gold_rows: list[tuple], pred_rows: list[tuple], ordered: bool) -
             all(values_equal(a, b) for a, b in zip(g, p, strict=False))
             for g, p in zip(gold_rows, pred_rows, strict=False)
         )
-    unused = sorted(pred_rows, key=lambda r: tuple(_key(v) for v in r))
-    for g in sorted(gold_rows, key=lambda r: tuple(_key(v) for v in r)):
-        for i, p in enumerate(unused):
-            if all(values_equal(a, b) for a, b in zip(g, p, strict=False)):
-                del unused[i]
-                break
-        else:
-            return False
-    return True
+    if _greedy_pairing(gold_rows, pred_rows):
+        return True
+    return _perfect_pairing(_candidates(gold_rows, pred_rows), len(pred_rows))
 
 
 def results_match(gold: dict, pred: dict, ordered: bool = False, strict: bool = False) -> bool:
