@@ -3,10 +3,11 @@
     python -m eval.compare            # results/comparisons.json
 
 For each pair in PAIRS (a list of result directories on each side; a side may combine a 60-
-question run with its batch-2 run), per split: questions answered correctly by each side, the
-questions fixed (wrong in A, right in B) and broken (right in A, wrong in B), and the two-sided
-exact McNemar p-value, i.e. the binomial test on the fixed and broken questions. A pair whose
-directories are not all present is skipped.
+question run with its batch-2 run), per split: questions answered correctly by each side (as a
+count and as final execution accuracy in percent), the questions fixed (wrong in A, right in B)
+and broken (right in A, wrong in B), the two-sided exact McNemar p-value, i.e. the binomial
+test on the fixed and broken questions, and how many of B's queries for the fixed questions name
+each v3 view. A pair whose directories are not all present is skipped.
 """
 
 import argparse
@@ -14,6 +15,8 @@ import json
 import math
 from pathlib import Path
 
+from eval.run_eval import queries_using
+from t2sql import seed
 from t2sql.jsonl import read_jsonl
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,7 +65,11 @@ def compare(a: list[dict], b: list[dict]) -> dict:
             if ra["final_ok"] and not rb["final_ok"]:
                 s["broken"].append(qid)
     for s in out.values():
+        s["a_final_ex"] = round(100 * s["a_correct"] / s["n"], 1)
+        s["b_final_ex"] = round(100 * s["b_correct"] / s["n"], 1)
         s["mcnemar_p"] = mcnemar_exact(len(s["fixed"]), len(s["broken"]))
+        used = queries_using([b_by[q] for q in s["fixed"]])
+        s["fixed_queries_using_v3_views"] = {v: used[v] for v in seed.V3_VIEWS}
     order = ["all", "dev", "holdout", "holdout batch 1", "holdout batch 2"]
     return {k: out[k] for k in order if k in out}
 

@@ -9,6 +9,10 @@
   "n_questions": 40,
   "first_attempt_ex": 42.5,
   "final_ex": 47.5,
+  "final_ex_wilson95": [
+    32.9,
+    62.5
+  ],
   "strict_ex": 32.5,
   "executable": 90.0,
   "fixed_by_self_correction": 2,

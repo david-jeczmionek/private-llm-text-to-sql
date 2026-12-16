@@ -1,4 +1,5 @@
-"""eval.variance on synthetic records (no model needed)."""
+"""eval.variance, eval.compare, eval.plot_runs and the query counter on synthetic records (no model
+needed)."""
 
 from eval.variance import variance
 
@@ -74,14 +75,18 @@ def test_compare_counts_fixed_and_broken_per_split():
     from eval.compare import compare
 
     a = [rec("q1", False), rec("q2", True), rec("h1", False, split="holdout", batch=2)]
-    b = [rec("q1", True), rec("q2", False), rec("h1", True, split="holdout", batch=2)]
+    b = [rec("q1", True, "SELECT * FROM order_overview"), rec("q2", False)]
+    b.append(rec("h1", True, split="holdout", batch=2))
     b.append(rec("h9", True, split="holdout"))  # only in b: not compared
     out = compare(a, b)
     assert list(out) == ["all", "dev", "holdout", "holdout batch 2"]
     assert out["all"]["n"] == 3 and out["all"]["fixed"] == ["h1", "q1"]
     assert out["dev"]["broken"] == ["q2"] and out["dev"]["mcnemar_p"] == 1.0
+    assert out["dev"]["fixed_queries_using_v3_views"] == {"order_overview": 1, "ticket_overview": 0}
     assert out["holdout batch 2"] == {
-        "n": 1, "a_correct": 0, "b_correct": 1, "fixed": ["h1"], "broken": [], "mcnemar_p": 1.0
+        "n": 1, "a_correct": 0, "b_correct": 1, "fixed": ["h1"], "broken": [],
+        "a_final_ex": 0.0, "b_final_ex": 100.0, "mcnemar_p": 1.0,
+        "fixed_queries_using_v3_views": {"order_overview": 0, "ticket_overview": 0},
     }  # fmt: skip
 
 
@@ -96,3 +101,21 @@ def test_queries_using_counts_whole_names_in_the_final_query():
     used = queries_using(records)
     assert used["orders"] == 2 and used["order_overview"] == 1  # order_items is not orders
     assert used["order_items"] == 0 and used["sales_lines"] == 0
+
+
+def test_plot_runs_counts_splits_and_summarises_repeated_runs():
+    from eval import stats
+    from eval.plot_runs import bar_value, split_counts
+
+    records = [
+        rec("q1", True),
+        rec("q2", False),
+        rec("h1", True, split="holdout"),
+        rec("h2", True, split="holdout", batch=2),
+    ]
+    counts = split_counts(records)
+    assert counts == {"dev": (1, 2), "held-out batch 1": (1, 1), "held-out batch 2": (1, 1)}
+    value, low, high = bar_value([counts], "dev")
+    assert value == 50 and (low, high) == stats.wilson(1, 2)
+    other = {**counts, "dev": (2, 2)}
+    assert bar_value([counts, other, counts], "dev") == (200 / 3, 50, 100)

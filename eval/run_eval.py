@@ -151,6 +151,7 @@ def summarise(records: list[dict], meta: dict) -> dict:
         "n_questions": len(records),
         "first_attempt_ex": pct(r["first_attempt_ok"] for r in records),
         "final_ex": pct(r["final_ok"] for r in records),
+        "final_ex_wilson95": list(stats.wilson(sum(r["final_ok"] for r in records), len(records))),
         "strict_ex": pct(r["strict_ok"] for r in records),
         "executable": pct(r["executable"] for r in records),
         "fixed_by_self_correction": sum(

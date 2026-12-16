@@ -34,7 +34,13 @@
           "h46",
           "h52"
         ],
-        "mcnemar_p": 0.3323
+        "a_final_ex": 55.0,
+        "b_final_ex": 60.0,
+        "mcnemar_p": 0.3323,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       },
       "dev": {
         "n": 45,
@@ -46,7 +52,13 @@
           "q26"
         ],
         "broken": [],
-        "mcnemar_p": 0.25
+        "a_final_ex": 64.4,
+        "b_final_ex": 71.1,
+        "mcnemar_p": 0.25,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       },
       "holdout": {
         "n": 55,
@@ -70,7 +82,13 @@
           "h46",
           "h52"
         ],
-        "mcnemar_p": 0.7905
+        "a_final_ex": 47.3,
+        "b_final_ex": 50.9,
+        "mcnemar_p": 0.7905,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       },
       "holdout batch 1": {
         "n": 15,
@@ -82,7 +100,13 @@
         "broken": [
           "h08"
         ],
-        "mcnemar_p": 1.0
+        "a_final_ex": 60.0,
+        "b_final_ex": 60.0,
+        "mcnemar_p": 1.0,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       },
       "holdout batch 2": {
         "n": 40,
@@ -104,7 +128,13 @@
           "h46",
           "h52"
         ],
-        "mcnemar_p": 0.7744
+        "a_final_ex": 42.5,
+        "b_final_ex": 47.5,
+        "mcnemar_p": 0.7744,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       }
     }
   },
@@ -140,7 +170,13 @@
           "h36",
           "q21"
         ],
-        "mcnemar_p": 0.3018
+        "a_final_ex": 60.0,
+        "b_final_ex": 65.0,
+        "mcnemar_p": 0.3018,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       },
       "dev": {
         "n": 45,
@@ -154,7 +190,13 @@
         "broken": [
           "q21"
         ],
-        "mcnemar_p": 0.625
+        "a_final_ex": 71.1,
+        "b_final_ex": 75.6,
+        "mcnemar_p": 0.625,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       },
       "holdout": {
         "n": 55,
@@ -175,7 +217,13 @@
           "h31",
           "h36"
         ],
-        "mcnemar_p": 0.5488
+        "a_final_ex": 50.9,
+        "b_final_ex": 56.4,
+        "mcnemar_p": 0.5488,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       },
       "holdout batch 1": {
         "n": 15,
@@ -187,7 +235,13 @@
         "broken": [
           "h02"
         ],
-        "mcnemar_p": 1.0
+        "a_final_ex": 60.0,
+        "b_final_ex": 60.0,
+        "mcnemar_p": 1.0,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       },
       "holdout batch 2": {
         "n": 40,
@@ -206,7 +260,13 @@
           "h31",
           "h36"
         ],
-        "mcnemar_p": 0.5078
+        "a_final_ex": 47.5,
+        "b_final_ex": 55.0,
+        "mcnemar_p": 0.5078,
+        "fixed_queries_using_v3_views": {
+          "order_overview": 0,
+          "ticket_overview": 0
+        }
       }
     }
   }
