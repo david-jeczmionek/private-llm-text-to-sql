@@ -1,7 +1,8 @@
 # Spider 1.0 dev: the same agent loop on a public benchmark
 
-The 60 questions above are on one schema written for this repository. To see how the agent loop does on
-schemas the prompt was not written for, it was also run on a fixed 200-question subset of the
+The 100-question benchmark in the [README](../README.md#results-on-the-demo-database) is on one
+schema written for this repository. To see how the agent loop does on schemas the prompt was not
+written for, it was also run on a fixed 200-question subset of the
 [Spider 1.0](https://yale-lily.github.io/spider) dev set (Yu et al., 2018): 20 databases, 50
 questions per official hardness level. Same loop (up to 3 attempts with the database error fed
 back), plus an optional repair round when the final query returns no rows. CPU only, 4 threads,
@@ -51,7 +52,8 @@ medium level (50 of 50) no uncertainty at all and an interval of 87.9–92.9%. R
   of Qwen's fixes (dev 237 and 238) pass only because both results are empty (see below); under
   the strict rule it fixed 6. After self-correction, 95.5% and 99% of final queries run. The
   remaining failures are queries that run and compute the wrong thing, which no database error
-  reveals. This matches the finding on the 60-question benchmark above.
+  reveals. This matches the finding on the demo-database benchmark (README, "What the numbers
+  say").
 - **The empty-result repair round did nothing.** It was triggered 16 and 14 times. In 7 and 10
   of those the gold answer is empty too, all on the `flight_2` database. That database stores
   the airport codes in `flights` with a leading space (`' APG'`), and airport names and cities

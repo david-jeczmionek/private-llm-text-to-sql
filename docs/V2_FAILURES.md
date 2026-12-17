@@ -1,7 +1,7 @@
 # Where prompt v2 still fails
 
-Prompt v2 fails 19 of 60 questions. One row per question is in
-[`results/v2/failures.csv`](../results/v2/failures.csv).
+Llama 3.2 3B with prompt v2 fails 19 of the first 60 questions (45 dev and held-out batch 1).
+One row per question is in [`results/v2/failures.csv`](../results/v2/failures.csv).
 
 | Failure | n | Example |
 |---|---|---|
