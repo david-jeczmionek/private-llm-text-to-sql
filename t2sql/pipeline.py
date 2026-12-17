@@ -14,6 +14,7 @@ import csv
 import io
 import re
 import time
+from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
 
 from . import db
 from .llm import LLMClient
@@ -311,10 +312,22 @@ def readings(v: float) -> list[float]:
 
 def written_as(text: str, value: float, scale: float, known: float) -> bool:
     """Is `known` what the sentence shows, at the precision it is written with? "9.2 million"
-    is 9,225,600.55; "1,288,656.87" is not 1,287,656.87."""
-    digits = text.split()[0]
+    is 9,225,600.55; "1,288,656.87" is not 1,287,656.87, and "0.3" is not 0.2.
+
+    The comparison is decimal-exact: `known` (as Python prints it) is rounded to the written
+    number of decimals, half up or half to even, and must equal the written digits. `value` is
+    the written number as a float, kept for the callers; the digits in `text` decide."""
+    digits = text.split()[0].replace(",", "")
     decimals = len(digits.split(".")[1]) if "." in digits else 0
-    return abs(round(known / scale, decimals) - value) < 10**-decimals
+    try:
+        shown = Decimal(digits)
+        exact = Decimal(repr(float(known))) / Decimal(repr(float(scale)))
+    except (InvalidOperation, ValueError):
+        return False
+    if not exact.is_finite():
+        return False
+    step = Decimal(1).scaleb(-decimals)
+    return any(exact.quantize(step, rounding=r) == shown for r in (ROUND_HALF_UP, ROUND_HALF_EVEN))
 
 
 def unverified_numbers(answer: str, result: dict, facts: str, question: str) -> list[str]:

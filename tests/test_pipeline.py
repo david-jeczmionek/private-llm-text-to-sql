@@ -59,6 +59,25 @@ def test_unverified_numbers_flags_invented_figures():
     ]
 
 
+def test_written_as_compares_at_the_written_precision_without_float_slack():
+    assert not pipeline.written_as("0.3", 0.3, 1, 0.2)  # passed with the old float tolerance
+    assert not pipeline.written_as("41.6", 41.6, 1, 41.47)
+    assert pipeline.written_as("41.5", 41.5, 1, 41.47)
+    assert pipeline.written_as("9.2 million", 9.2, 1e6, 9225600.55)
+    assert not pipeline.written_as("9.3 million", 9.3, 1e6, 9225600.55)
+    assert not pipeline.written_as("1,288,656.87", 1288656.87, 1, 1287656.87)
+    assert pipeline.written_as("1,287,656.87", 1287656.87, 1, 1287656.87)
+    assert pipeline.written_as("2.68", 2.68, 1, 2.675)  # half up
+    assert pipeline.written_as("0.2", 0.2, 1, 0.25) and pipeline.written_as("0.3", 0.3, 1, 0.25)
+    assert pipeline.written_as("-1.4", -1.4, 1, -1.43) and not pipeline.written_as(
+        "1.4", 1.4, 1, -1.43
+    )
+    assert pipeline.written_as("2598", 2598.0, 1, 2598) and not pipeline.written_as(
+        "2599", 2599.0, 1, 2598
+    )
+    assert not pipeline.written_as("1", 1.0, 1, float("nan"))
+
+
 def test_no_sum_for_top_n():
     result = {
         "columns": ["product", "revenue_eur"],

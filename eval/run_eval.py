@@ -235,7 +235,8 @@ def markdown(summary: dict, records: list[dict]) -> str:
 
 
 def rescore(records: list[dict], questions: list[dict]) -> list[dict]:
-    """Recomputes the match flags and states_result of saved records without the model."""
+    """Recomputes the match flags, states_result and the number check (unverified) of saved
+    records without the model."""
     by_id = {q["id"]: q for q in questions}
     out = []
     for r in records:
@@ -256,6 +257,9 @@ def rescore(records: list[dict], questions: list[dict]) -> list[dict]:
         }
         if "states_result" in r:
             r["states_result"] = states_result(r["answer"], pred["rows"][0])
+        if "answer" in r:
+            facts = pipeline.computed_facts(pred, r["pred_sql"])
+            r["unverified"] = pipeline.unverified_numbers(r["answer"], pred, facts, r["question"])
         out.append(r)
     return out
 
@@ -289,7 +293,13 @@ def main() -> None:
         for a, b in zip(old, records, strict=False):
             changed = [
                 k
-                for k in ("first_attempt_ok", "final_ok", "strict_ok", "states_result")
+                for k in (
+                    "first_attempt_ok",
+                    "final_ok",
+                    "strict_ok",
+                    "states_result",
+                    "unverified",
+                )
                 if a.get(k) != b.get(k)
             ]
             if changed:
