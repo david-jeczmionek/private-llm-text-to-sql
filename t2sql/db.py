@@ -32,9 +32,10 @@ MAX_ROWS = 200
 # committed run are unchanged with the cap (`make rescore`).
 MAX_VALUE_BYTES = 1_000_000
 TIMEOUT_S = 5.0
-# execute() rounds every float it returns to this many decimals, for the model and for the gold
-# query alike. Set T2SQL_FLOAT_DECIMALS=6 to measure how much the rounding matters
-# (results/rounding_check).
+# Scoring compares floats at this many decimals: execute() and run_query() round every float
+# they return unless raw=True, for the model's query and the gold query alike. /ask returns the
+# raw values to the user; the model's answer step sees them rounded (rounded()). Set
+# T2SQL_FLOAT_DECIMALS=6 to measure how much the rounding matters (results/rounding_check).
 FLOAT_DECIMALS = int(os.environ.get("T2SQL_FLOAT_DECIMALS", "2"))
 
 _ALLOWED = {
@@ -162,16 +163,33 @@ def validate(sql: str) -> str:
     return sql
 
 
-def run_query(sql: str) -> dict:
-    """Run already validated SQL on the demo database and return columns, rows and truncation."""
-    return execute(_query_conn(), sql)
+def run_query(sql: str, raw: bool = False) -> dict:
+    """Run already validated SQL on the demo database and return columns, rows and truncation.
+    Floats are rounded to FLOAT_DECIMALS for scoring unless raw is true."""
+    return execute(_query_conn(), sql, raw=raw)
+
+
+def rounded(result: dict) -> dict:
+    """A copy of a query result with every float rounded to FLOAT_DECIMALS."""
+    return {
+        **result,
+        "rows": [
+            [round(v, FLOAT_DECIMALS) if isinstance(v, float) else v for v in r]
+            for r in result["rows"]
+        ],
+    }
 
 
 def execute(
-    conn: sqlite3.Connection, sql: str, max_rows: int = MAX_ROWS, timeout_s: float = TIMEOUT_S
+    conn: sqlite3.Connection,
+    sql: str,
+    max_rows: int = MAX_ROWS,
+    timeout_s: float = TIMEOUT_S,
+    raw: bool = False,
 ) -> dict:
     """Runs one query on a connection from connect_readonly (layer 4 lives here). Callers pass the
-    SQL through validate() first (layer 3), as run_query's callers and SpiderDB.run do."""
+    SQL through validate() first (layer 3), as run_query's callers and SpiderDB.run do. Floats
+    are rounded to FLOAT_DECIMALS (the precision scoring compares at) unless raw is true."""
     deadline = time.monotonic() + timeout_s
     conn.set_progress_handler(lambda: time.monotonic() > deadline, 10_000)
     try:
@@ -187,14 +205,12 @@ def execute(
         raise QueryError(msg) from e
     finally:
         conn.set_progress_handler(None, 0)
-    return {
+    result = {
         "columns": columns,
-        "rows": [
-            [round(v, FLOAT_DECIMALS) if isinstance(v, float) else v for v in r]
-            for r in rows[:max_rows]
-        ],
+        "rows": [list(r) for r in rows[:max_rows]],
         "truncated": len(rows) > max_rows,
     }
+    return result if raw else rounded(result)
 
 
 def _strip_literals(sql: str) -> str:

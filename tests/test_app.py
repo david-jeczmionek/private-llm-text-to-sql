@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from t2sql import app as api
+from t2sql import db
 
 
 class StubLLM:
@@ -33,6 +34,18 @@ def test_ask_returns_sql_rows_and_answer(monkeypatch):
     assert out["columns"] == ["n"] and out["rows"] == [[260]]
     assert out["answer"] == "We have 260 customers." and out["unverified_numbers"] == []
     assert out["attempts"] == 1 and out["truncated"] is False
+
+
+def test_ask_returns_unrounded_rows_and_explains_from_the_rounded_ones(monkeypatch):
+    sql = "SELECT ROUND(AVG(list_price), 6) AS avg_price FROM products"
+    raw = db.run_query(sql, raw=True)["rows"][0][0]
+    assert raw != round(raw, 2)  # the data has more than two decimals
+    llm = StubLLM([f"```sql\n{sql}\n```", f"The average list price is EUR {round(raw, 2)}."])
+    monkeypatch.setattr(api, "llm", llm)
+    out = api.ask(api.AskRequest(question="Average list price?"))
+    assert out["rows"] == [[raw]]  # the user gets the value as the database computed it
+    assert out["unverified_numbers"] == []  # the answer step saw it at two decimals
+    assert db.run_query(sql)["rows"] == [[round(raw, 2)]]  # scoring still rounds
 
 
 def test_no_working_query_is_a_422_with_the_attempts(monkeypatch):

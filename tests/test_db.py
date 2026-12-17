@@ -96,6 +96,8 @@ def test_execute_rounds_floats_to_two_decimals():
     conn = sqlite3.connect(":memory:")
     out = db.execute(conn, "SELECT 1.23456, 2.0, 7, 'x', 0.004, 0.005, NULL")
     assert out["rows"] == [[1.23, 2.0, 7, "x", 0.0, 0.01, None]]
+    raw = db.execute(conn, "SELECT 1.23456, 7", raw=True)
+    assert raw["rows"] == [[1.23456, 7]] and db.rounded(raw)["rows"] == [[1.23, 7]]
     old = db.FLOAT_DECIMALS
     try:
         db.FLOAT_DECIMALS = 6

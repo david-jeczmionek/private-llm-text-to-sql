@@ -209,6 +209,7 @@ def explain(
     result is shown as "column: value" lines. In v1 the 3B model often read a one-row table such as
     "num_orders / 2598" as empty and replied that no data was found.
     """
+    result = db.rounded(result)  # what the model reads and the number check compares against
     if version != "v1" and _is_empty(result):
         return {"answer": NO_DATA, "llm_seconds": 0.0, "unverified": []}
     facts = computed_facts(result, sql)
@@ -237,9 +238,12 @@ def explain(
 def ask(
     llm: LLMClient, question: str, history: list[dict] | None = None, version: str = DEFAULT_VERSION
 ) -> dict:
-    """Answer one question: write and run SQL, then explain the result in words."""
+    """Answer one question: write and run SQL, then explain the result in words. The result rows
+    are returned unrounded; the explanation is written from the rows rounded as for scoring."""
     started = time.monotonic()
-    out = write_and_run(llm, question, history, version=version)
+    out = write_and_run(
+        llm, question, history, version=version, run=lambda q: db.run_query(q, raw=True)
+    )
     if out["result"] is None:
         out.update(
             answer="I couldn't write a working query for that. Try rephrasing the question.",

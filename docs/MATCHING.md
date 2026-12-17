@@ -27,4 +27,7 @@ for the gold query and the model's query alike, so the matcher never sees a diff
 0.005. Re-running every saved query with 6 decimals ([`results/rounding_check`](../results/rounding_check/summary.json),
 `make rounding-check`) changes no result on the 60-question benchmark (v1 and v2) and changes
 the rows of 9 Spider questions per model in the third decimal or later, and no verdict changes
-for either model. `tests/test_db.py` pins the 2-decimal rounding.
+for either model. `tests/test_db.py` pins the 2-decimal rounding. The rounding is for scoring
+only: `/ask` returns the rows as the database computed them (`raw=True`), and the answer step
+writes its sentence, and checks its numbers, from the rows rounded the same way
+(`tests/test_app.py`).
