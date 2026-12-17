@@ -34,8 +34,9 @@ gold query's and the model's), so results_match sees 2-decimal values and a diff
 """
 
 import math
+from collections import Counter
 from decimal import Decimal
-from itertools import permutations
+from itertools import islice
 
 ABS_TOL = 0.051
 REL_TOL = 1e-4
@@ -180,6 +181,55 @@ def _rows_equal(gold_rows: list[tuple], pred_rows: list[tuple], ordered: bool) -
     return _perfect_pairing(_candidates(gold_rows, pred_rows), len(pred_rows))
 
 
+# The most column assignments results_match tries before it gives up (no match). Predicted
+# columns with the same values count once, and so do gold columns with the same values, so only
+# a wide result with many different but interchangeable columns gets near the cap; every result
+# in the committed runs is scored the same with it (`make rescore`).
+MAX_COLUMN_MAPPINGS = 1000
+
+
+def _column_mappings(gold_cols: list[tuple], pred_cols: list[tuple], candidates: list[list[int]]):
+    """Ways to let every gold column stand for a different predicted column it is compatible
+    with, as tuples of predicted column indices, at most MAX_COLUMN_MAPPINGS of them.
+
+    Two predicted columns with the same values give the same projection, so only the first of
+    them is used (as often as there are copies). Swapping the predicted columns of two gold
+    columns with the same values gives an equivalent projection, so those are tried in one
+    order only. The most constrained gold columns are assigned first."""
+    first: dict[tuple, int] = {}
+    rep = [first.setdefault(c, j) for j, c in enumerate(pred_cols)]
+    room = Counter(rep)
+    choices = [sorted({rep[j] for j in c}) for c in candidates]
+    order = sorted(range(len(gold_cols)), key=lambda i: len(choices[i]))
+    twin: dict[int, int] = {}  # gold column -> the one before it in `order` with the same values
+    last: dict[tuple, int] = {}
+    for i in order:
+        if gold_cols[i] in last:
+            twin[i] = last[gold_cols[i]]
+        last[gold_cols[i]] = i
+    mapping = [-1] * len(gold_cols)
+    steps = [100 * MAX_COLUMN_MAPPINGS]  # dead ends count too
+
+    def search(depth: int):
+        steps[0] -= 1
+        if steps[0] < 0:
+            return
+        if depth == len(order):
+            yield tuple(mapping)
+            return
+        i = order[depth]
+        low = mapping[twin[i]] if i in twin else -1
+        for r in choices[i]:
+            if r >= low and room[r]:
+                room[r] -= 1
+                mapping[i] = r
+                yield from search(depth + 1)
+                room[r] += 1
+        mapping[i] = -1
+
+    return islice(search(0), MAX_COLUMN_MAPPINGS)
+
+
 def results_match(gold: dict, pred: dict, ordered: bool = False, strict: bool = False) -> bool:
     """gold/pred: {"columns": [...], "rows": [[...], ...], "truncated": bool} as returned by
     db.run_query. A truncated result on either side never matches."""
@@ -192,20 +242,17 @@ def results_match(gold: dict, pred: dict, ordered: bool = False, strict: bool = 
     if not g_rows:
         return True
     # Which predicted columns could stand in for each gold column (same multiset of values)?
+    gold_cols = [tuple(r[i] for r in g_rows) for i in range(n_gold)]
+    pred_cols = [tuple(r[j] for r in p_rows) for j in range(n_pred)]
     candidates = [
-        [
-            j
-            for j in range(n_pred)
-            if _column_compatible([r[i] for r in g_rows], [r[j] for r in p_rows])
-        ]
-        for i in range(n_gold)
+        [j for j in range(n_pred) if _column_compatible(list(g), list(pred_cols[j]))]
+        for g in gold_cols
     ]
-    if any(not c for c in candidates):
+    if any(not c for c in candidates) or not _perfect_pairing(candidates, n_pred):
         return False
     gold_t = [tuple(r) for r in g_rows]
-    for mapping in permutations(range(n_pred), n_gold):
-        if all(mapping[i] in candidates[i] for i in range(n_gold)):
-            projected = [tuple(r[j] for j in mapping) for r in p_rows]
-            if _rows_equal(gold_t, projected, ordered):
-                return True
+    for mapping in _column_mappings(gold_cols, pred_cols, candidates):
+        projected = [tuple(r[j] for j in mapping) for r in p_rows]
+        if _rows_equal(gold_t, projected, ordered):
+            return True
     return False

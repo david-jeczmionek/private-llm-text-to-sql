@@ -1,8 +1,10 @@
 import itertools
 import random
+import time
 
 import pytest
 
+from t2sql import evaluate
 from t2sql.evaluate import _greedy_pairing, _rows_equal, decimals, results_match, values_equal
 
 
@@ -124,3 +126,45 @@ def test_row_pairing_agrees_with_trying_every_pairing():
         assert _rows_equal(gold, pred, ordered=False) == brute, (gold, pred)
         if k == 1:
             assert results_match(res(["x"], gold), res(["x"], pred)) == brute, (gold, pred)
+
+
+def every_column_mapping(gold: dict, pred: dict, ordered: bool) -> bool:
+    """The rule without shortcuts: try every injective column mapping."""
+    if len(gold["rows"]) != len(pred["rows"]) or len(pred["columns"]) < len(gold["columns"]):
+        return False
+    g = [tuple(r) for r in gold["rows"]]
+    return any(
+        _rows_equal(g, [tuple(r[j] for j in m) for r in pred["rows"]], ordered)
+        for m in itertools.permutations(range(len(pred["columns"])), len(gold["columns"]))
+    )
+
+
+def test_column_mapping_agrees_with_trying_every_mapping():
+    rng = random.Random(11)
+    values = [1, 2, 15.0, 15.04, 15.05, "a", None]
+    for _ in range(3000):
+        n, kg = rng.randint(1, 4), rng.randint(1, 3)
+        kp = kg + rng.randint(0, 2)
+        gold = res(list("abc")[:kg], [[rng.choice(values) for _ in range(kg)] for _ in range(n)])
+        pred = res(list("vwxyz")[:kp], [[rng.choice(values) for _ in range(kp)] for _ in range(n)])
+        for ordered in (False, True):
+            want = every_column_mapping(gold, pred, ordered)
+            assert results_match(gold, pred, ordered=ordered) == want, (gold, pred, ordered)
+
+
+def test_wide_results_are_matched_in_bounded_time(monkeypatch):
+    rows = [[r * 10 + c for c in range(12)] for r in range(3)]
+    shuffled = [list(reversed(r)) for r in rows]
+    started = time.monotonic()
+    assert results_match(res(list("abcdefghijkl"), rows), res(list("mnopqrstuvwx"), shuffled))
+    # 12 interchangeable columns: every column holds a permutation of the same four values, so
+    # every gold column is compatible with every predicted one (12! mappings) and none matches.
+    perms = list(itertools.permutations(range(4)))
+    gold = [[p[r] for p in perms[:12]] for r in range(4)]
+    pred = [[p[r] for p in perms[12:24]] for r in range(4)]
+    tried = []
+    rows_equal = evaluate._rows_equal
+    monkeypatch.setattr(evaluate, "_rows_equal", lambda *a: tried.append(1) or rows_equal(*a))
+    assert not results_match(res(list("abcdefghijkl"), gold), res(list("mnopqrstuvwx"), pred))
+    assert len(tried) <= evaluate.MAX_COLUMN_MAPPINGS
+    assert time.monotonic() - started < 5

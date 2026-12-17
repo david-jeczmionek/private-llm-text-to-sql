@@ -15,7 +15,11 @@ one: each gold row needs a different predicted row equal to it. Because equality
 tolerance is not transitive, the first pairing found can fail where another works (gold 15.0
 and 15.04 against 15.04 and 15.05: 15.0 matches both, 15.04 only 15.04), so a failed quick
 pairing is rechecked with a bipartite matching (`tests/test_evaluate.py` compares it with trying
-every pairing on random rows). Gold queries return only the
+every pairing on random rows). Columns are matched the same way: each gold column needs a
+different predicted column with the same values, and the column assignments are tried one by
+one, with identical columns counted once and at most 1,000 assignments (`MAX_COLUMN_MAPPINGS`),
+so a wide result cannot make the check run for hours. `tests/test_evaluate.py` compares it with
+trying every column mapping on random results. Gold queries return only the
 columns the question asks for (for "top 5 products", the product names), and the model may
 return extra columns, such as the revenue next to each product. The strict score, which allows
 no extra columns, is reported as well. A result cut off at the row cap (200 rows on the demo
