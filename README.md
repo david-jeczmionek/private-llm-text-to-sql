@@ -10,9 +10,9 @@ result in one to three sentences. No question, schema or result leaves the machi
   database (prompt v3, CPU only); Llama 3.2 3B answers 65.0%.
 - **Reruns barely differ:** three 7B runs in shuffled order wrote the same SQL for 96.0% of the
   questions and scored 78.0% to 80.0%.
-- **Business rules described as views helped the 7B model** (8 questions fixed, 0 to 2 broken,
-  exact McNemar p = 0.008 against its first run) **but not the 3B** (10 fixed, 5 broken,
-  p = 0.30).
+- **Business rules described as views helped the 7B model** (against each of its three v2 runs:
+  8 questions fixed, 0 to 2 broken, exact McNemar p = 0.008 to 0.11, so below 0.05 against the
+  first run only) **but not the 3B** (10 fixed, 5 broken, p = 0.30).
 - **40 held-out questions written before any model saw them** are the hardest for Llama: 47.5%
   with v2, against 71.1% on the dev questions its prompt was tuned on.
 - **On a 200-question Spider 1.0 subset** the loop scores 70.4% (Llama) and 90.4% (Qwen) official
@@ -37,15 +37,13 @@ Both models are 4-bit GGUF files (Q4_K_M) served by llama.cpp in Docker on an Ap
 | Held-out batch 1 (15) | 60.0% | 60.0% | 60.0% | 80.0% (every run) | 93.3% |
 | Held-out batch 2 (40) | 42.5% | 47.5% | 55.0% | 78.3% (75.0–80.0) | 80.0% |
 
-Per-question output is in each run's directory: [`results/v1/`](results/v1/),
-[`results/v2/`](results/v2/) and [`results/v3/`](results/v3/) for Llama, with the batch-2 runs
-of v1 and v2 in [`results/v1_batch2/`](results/v1_batch2/) and
-[`results/v2_batch2/`](results/v2_batch2/), and
-[`results/qwen2.5-coder-7b/`](results/qwen2.5-coder-7b/) for Qwen. Paired comparisons with exact
-McNemar tests are in [`results/comparisons.json`](results/comparisons.json), and the spread of
-the three Qwen runs in
-[`results/qwen2.5-coder-7b/variance_v2.json`](results/qwen2.5-coder-7b/variance_v2.json). The
-first 60 questions (45 dev and the first 15 held-out) have a more detailed v1 and v2 table in
+Per-question output: Llama in [`results/v1/`](results/v1/), [`results/v2/`](results/v2/),
+[`results/v3/`](results/v3/), [`results/v1_batch2/`](results/v1_batch2/) and
+[`results/v2_batch2/`](results/v2_batch2/); Qwen in
+[`results/qwen2.5-coder-7b/`](results/qwen2.5-coder-7b/), with the spread of its three v2 runs
+in `variance_v2.json`. Paired comparisons (exact McNemar tests) are in
+[`results/comparisons.json`](results/comparisons.json). A detailed v1 and v2 table for the first
+60 questions (45 dev, 15 held-out) is in
 [docs/BENCHMARK.md](docs/BENCHMARK.md#first-60-questions-v1-and-v2-in-detail).
 
 **Time per question.** Llama takes a median of 4.9 s from question to answer on the first 60
@@ -65,14 +63,12 @@ their medians of 10.5 to 14.8 s per question are upper bounds, not measurements.
   Llama was run once per prompt, so its rerun spread is not measured.
 - **The views helped Qwen, mostly without being queried.** v3 adds `order_overview` (every order,
   whatever its status, with `is_sold`, `days_to_ship`, line count and value) and `ticket_overview`
-  (`is_resolved`, `hours_to_resolve`), aimed at the largest v2 failure classes. For Qwen, v3 fixed
-  the same 8 questions against every v2 run and broke only h45 and h54, which also flip between v2
-  runs. Of its queries for the 8 fixed questions, 1 names `ticket_overview` and none names
-  `order_overview` (`fixed_queries_using_v3_views` in `results/comparisons.json`); the others
-  still query `orders`. So the gain seems to come from the view descriptions in the prompt, which
-  spell out that an order count includes every status, more than from the views themselves.
-  Llama's 100 v3 queries name `ticket_overview` twice and `order_overview` never, and its 10 fixes
-  and 5 breaks are no measurable gain.
+  (`is_resolved`, `hours_to_resolve`), aimed at the largest v2 failure classes. Against every v2
+  run, v3 fixed the same 8 questions and broke only h45 and h54, which also flip between v2 runs.
+  Only 1 of the 8 fixed queries names a view (`ticket_overview`; `fixed_queries_using_v3_views`
+  in `results/comparisons.json`), so the gain seems to come from the view descriptions, which
+  spell out that an order count includes every status, more than from the views. Llama's 100 v3
+  queries name `ticket_overview` twice and `order_overview` never.
 - **Prompt rules fixed what they were written for, and little else.** v2 adds four rules, each
   aimed at one failure class from the v1 dev run. Against v1 it fixed 3 dev questions and broke
   none (p = 0.25). On the 55 held-out questions it fixed 8 and broke 6 (p = 0.79). The model often
@@ -110,14 +106,13 @@ raw output in [`results/spider/`](results/spider/).
 - **Self-correction fixed 7 (Llama) and 8 (Qwen) questions,** every one after a "no such column"
   or "ambiguous column name" error. The empty-result repair round changed no outcome.
 - **Part of the remaining error is in the gold queries.** Hand-checking found 8 wrong or ambiguous
-  gold queries among the failures of each model.
-- **Spider is public and from 2018,** so both models have probably seen its questions. The demo
-  database above is the better guide to a private schema.
+  gold queries among the failures of each model. Spider is also public and old, so both models
+  have probably seen it ([Limitations](#limitations)).
 
 ## Method
 
 ```text
-question ──► Llama writes SQLite ──► validate ──► run read-only ──► result table ──► Llama explains
+question ──► model writes SQLite ──► validate ──► run read-only ──► result table ──► model explains
                  ▲  (schema + business       │ error                         │
                  │   rules in the prompt)    ▼                               ▼
                  └──── database error fed back (up to 3 attempts)   numbers checked against the result
@@ -182,14 +177,8 @@ rounding check in [docs/MATCHING.md](docs/MATCHING.md).
 
 None of the four worked examples in the prompt is a benchmark question, but dev q38 ("Average
 satisfaction score by ticket priority") differs from the fourth ("by ticket category") by one
-word.
-
-### Spider run
-
-The Spider subset (50 questions per hardness level, drawn with `random.Random(2018)`), the
-prompt (`CREATE TABLE` statements plus three example rows per table, no few-shot examples), the
-four read-only layers applied to every Spider query, the three scoring rules and the error
-taxonomy are described in [docs/SPIDER.md](docs/SPIDER.md).
+word. The Spider subset, its prompt and its scoring rules are described in
+[docs/SPIDER.md](docs/SPIDER.md).
 
 ## Validation
 
@@ -200,20 +189,23 @@ official Spider scorer is downloaded); the Spider code runs on a tiny fixture da
   a CTE, `PRAGMA`, a second statement, an endless recursive query, a 500 MB blob, the row cap,
   2-decimal rounding.
 - **Matching rule** ([`tests/test_evaluate.py`](tests/test_evaluate.py)): printed-precision
-  tolerance, exact counts, extra columns, case-insensitive text, row pairing against trying every
-  pairing.
+  tolerance, exact counts, extra columns, case-insensitive text, row and column pairing against
+  trying every pairing, a bounded search on wide results.
 - **Pipeline logic** ([`tests/test_pipeline.py`](tests/test_pipeline.py)): self-correction, empty
-  results answered in code, the number check and its exemptions.
+  results answered in code, the number check (decimal-exact at the written precision) and its
+  exemptions.
 - **Gold queries** ([`tests/test_gold.py`](tests/test_gold.py)): every gold query runs and
   returns rows on the seeded database and gives the gold rows recorded in every committed run,
   and each run covers exactly the questions of its batch.
 - **Run comparisons** ([`tests/test_variance.py`](tests/test_variance.py)): the run-to-run
   report, the paired comparison with its exact McNemar p-values against hand-computed values, the
   per-view query counts and the figure's per-split counts.
+  [`tests/test_readme.py`](tests/test_readme.py) checks the comparisons this README quotes
+  against `results/comparisons.json`.
 - **Spider code** ([`tests/test_spider.py`](tests/test_spider.py)): prompt, repair round,
   sampling, intervals, taxonomy rules.
-- **HTTP API** ([`tests/test_app.py`](tests/test_app.py)): routes, request limits, 422 when no
-  query runs, 503 when the model server does not answer.
+- **HTTP API** ([`tests/test_app.py`](tests/test_app.py)): routes, request limits, unrounded
+  rows for the user, 422 when no query runs, 503 when the model server does not answer.
 - **Makefile** ([`tests/test_makefile.py`](tests/test_makefile.py)): the Spider and variance
   loops stop at the first failed model run and stop their server, so no report is built from
   partial results; each model target runs the questions and prompts it names; and
@@ -303,7 +295,8 @@ copy of the repository if you want to keep the originals.
 
 ```bash
 make venv-spider                                    # nltk, sqlparse, gdown
-make spider-data                                    # Spider 1.0 and the official scorer, into ~/data/private-llm-text-to-sql/ (override with SPIDER_DATA)
+make spider-data    # Spider 1.0 and the official scorer, into ~/data/private-llm-text-to-sql/
+                    # (override with SPIDER_DATA)
 MODEL_NAME=qwen2.5-coder-7b THREADS=4 CPUS=4 ./scripts/serve_model.sh   # or llama-3.2-3b
 python -m eval.run_spider --tag qwen2.5-coder-7b    # results/spider/<tag>/
 python -m eval.spider_official_cli --tag qwen2.5-coder-7b
@@ -327,7 +320,7 @@ t2sql/
   __main__.py   command line: python -m t2sql "question"
 eval/
   questions.jsonl   100 questions with gold SQL (45 dev, 55 held-out in two batches)
-  run_eval.py       runs (or rescores) the benchmark for one prompt version, writes results/<version>/
+  run_eval.py       runs (or rescores) the benchmark for one prompt version -> results/<version>/
   compare.py        paired comparison of runs, exact McNemar test -> results/comparisons.json
   variance.py       spread of repeated runs -> results/qwen2.5-coder-7b/variance_v2.json
   plot.py           v1 and v2 on the first 60 questions (docs/images/accuracy_v1_v2.png)
@@ -407,4 +400,5 @@ tests/              unit tests (see Validation)
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Spider data and the official evaluation code keep their own licences, listed above.
+MIT, see [LICENSE](LICENSE). Spider data and the official evaluation code keep their own
+licences, listed above.
