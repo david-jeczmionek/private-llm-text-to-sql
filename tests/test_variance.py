@@ -4,17 +4,21 @@ needed)."""
 from eval.variance import variance
 
 
-def rec(i, ok, sql="SELECT 1", split="dev", batch=1):
-    return {"id": i, "final_ok": ok, "pred_sql": sql, "split": split, "batch": batch}
+def rec(i, ok, sql="SELECT 1", split="dev", batch=1, strict=None):
+    strict = ok if strict is None else strict
+    return {"id": i, "final_ok": ok, "strict_ok": strict, "pred_sql": sql, "split": split,
+            "batch": batch}  # fmt: skip
 
 
 def test_variance_reports_spread_and_flips():
     runs = {
-        "run1": [rec("q1", True), rec("q2", True), rec("h1", False, split="holdout")],
+        "run1": [rec("q1", True, strict=False), rec("q2", True), rec("h1", False, split="holdout")],
         "run2": [rec("q1", True), rec("q2", False, "SELECT 2"), rec("h1", False, split="holdout")],
     }
     out = variance(runs)
     assert out["final_ex"]["all"]["per_run"] == [66.7, 33.3]
+    assert out["strict_ex"]["all"]["per_run"] == [33.3, 33.3]
+    assert out["strict_ex"]["dev"]["mean"] == 50.0 and out["strict_ex"]["dev"]["sd"] == 0.0
     assert out["final_ex"]["dev"] == {
         "n": 2,
         "per_run": [100.0, 50.0],
@@ -75,7 +79,7 @@ def test_compare_counts_fixed_and_broken_per_split():
     from eval.compare import compare
 
     a = [rec("q1", False), rec("q2", True), rec("h1", False, split="holdout", batch=2)]
-    b = [rec("q1", True, "SELECT * FROM order_overview"), rec("q2", False)]
+    b = [rec("q1", True, "SELECT * FROM order_overview", strict=False), rec("q2", False)]
     b.append(rec("h1", True, split="holdout", batch=2))
     b.append(rec("h9", True, split="holdout"))  # only in b: not compared
     out = compare(a, b, "v2")
@@ -83,9 +87,11 @@ def test_compare_counts_fixed_and_broken_per_split():
     assert out["all"]["n"] == 3 and out["all"]["fixed"] == ["h1", "q1"]
     assert out["dev"]["broken"] == ["q2"] and out["dev"]["mcnemar_p"] == 1.0
     assert out["dev"]["fixed_queries_using_v3_views"] == {"order_overview": 1, "ticket_overview": 0}
+    assert (out["dev"]["a_strict_ex"], out["dev"]["b_strict_ex"]) == (50.0, 0.0)
     assert out["holdout batch 2"] == {
         "n": 1, "a_correct": 0, "b_correct": 1, "fixed": ["h1"], "broken": [],
-        "a_final_ex": 0.0, "b_final_ex": 100.0, "mcnemar_p": 1.0,
+        "a_final_ex": 0.0, "b_final_ex": 100.0, "a_strict_ex": 0.0, "b_strict_ex": 100.0,
+        "mcnemar_p": 1.0,
         "fixed_queries_using_v3_views": {"order_overview": 0, "ticket_overview": 0},
     }  # fmt: skip
 

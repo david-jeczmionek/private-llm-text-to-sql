@@ -36,6 +36,8 @@
         ],
         "a_final_ex": 55.0,
         "b_final_ex": 60.0,
+        "a_strict_ex": 39.0,
+        "b_strict_ex": 43.0,
         "mcnemar_p": 0.3323,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -54,6 +56,8 @@
         "broken": [],
         "a_final_ex": 64.4,
         "b_final_ex": 71.1,
+        "a_strict_ex": 44.4,
+        "b_strict_ex": 51.1,
         "mcnemar_p": 0.25,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -84,6 +88,8 @@
         ],
         "a_final_ex": 47.3,
         "b_final_ex": 50.9,
+        "a_strict_ex": 34.5,
+        "b_strict_ex": 36.4,
         "mcnemar_p": 0.7905,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -102,6 +108,8 @@
         ],
         "a_final_ex": 60.0,
         "b_final_ex": 60.0,
+        "a_strict_ex": 46.7,
+        "b_strict_ex": 46.7,
         "mcnemar_p": 1.0,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -130,6 +138,8 @@
         ],
         "a_final_ex": 42.5,
         "b_final_ex": 47.5,
+        "a_strict_ex": 30.0,
+        "b_strict_ex": 32.5,
         "mcnemar_p": 0.7744,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -172,6 +182,8 @@
         ],
         "a_final_ex": 60.0,
         "b_final_ex": 65.0,
+        "a_strict_ex": 43.0,
+        "b_strict_ex": 48.0,
         "mcnemar_p": 0.3018,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -192,6 +204,8 @@
         ],
         "a_final_ex": 71.1,
         "b_final_ex": 75.6,
+        "a_strict_ex": 51.1,
+        "b_strict_ex": 55.6,
         "mcnemar_p": 0.625,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -210,6 +224,8 @@
         ],
         "a_final_ex": 60.0,
         "b_final_ex": 60.0,
+        "a_strict_ex": 46.7,
+        "b_strict_ex": 46.7,
         "mcnemar_p": 1.0,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -235,6 +251,8 @@
         ],
         "a_final_ex": 47.5,
         "b_final_ex": 55.0,
+        "a_strict_ex": 32.5,
+        "b_strict_ex": 40.0,
         "mcnemar_p": 0.5078,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -268,6 +286,8 @@
         "broken": [],
         "a_final_ex": 78.0,
         "b_final_ex": 86.0,
+        "a_strict_ex": 55.0,
+        "b_strict_ex": 62.0,
         "mcnemar_p": 0.0078,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -287,6 +307,8 @@
         "broken": [],
         "a_final_ex": 80.0,
         "b_final_ex": 88.9,
+        "a_strict_ex": 55.6,
+        "b_strict_ex": 62.2,
         "mcnemar_p": 0.125,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -304,6 +326,8 @@
         "broken": [],
         "a_final_ex": 80.0,
         "b_final_ex": 93.3,
+        "a_strict_ex": 53.3,
+        "b_strict_ex": 66.7,
         "mcnemar_p": 0.5,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -321,6 +345,8 @@
         "broken": [],
         "a_final_ex": 75.0,
         "b_final_ex": 80.0,
+        "a_strict_ex": 55.0,
+        "b_strict_ex": 60.0,
         "mcnemar_p": 0.5,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -357,6 +383,8 @@
         ],
         "a_final_ex": 80.0,
         "b_final_ex": 86.0,
+        "a_strict_ex": 57.0,
+        "b_strict_ex": 62.0,
         "mcnemar_p": 0.1094,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -376,6 +404,8 @@
         "broken": [],
         "a_final_ex": 80.0,
         "b_final_ex": 88.9,
+        "a_strict_ex": 55.6,
+        "b_strict_ex": 62.2,
         "mcnemar_p": 0.125,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -393,6 +423,8 @@
         "broken": [],
         "a_final_ex": 80.0,
         "b_final_ex": 93.3,
+        "a_strict_ex": 53.3,
+        "b_strict_ex": 66.7,
         "mcnemar_p": 0.5,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -413,6 +445,8 @@
         ],
         "a_final_ex": 80.0,
         "b_final_ex": 80.0,
+        "a_strict_ex": 60.0,
+        "b_strict_ex": 60.0,
         "mcnemar_p": 1.0,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -449,6 +483,8 @@
         ],
         "a_final_ex": 80.0,
         "b_final_ex": 86.0,
+        "a_strict_ex": 57.0,
+        "b_strict_ex": 62.0,
         "mcnemar_p": 0.1094,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -468,6 +504,8 @@
         "broken": [],
         "a_final_ex": 80.0,
         "b_final_ex": 88.9,
+        "a_strict_ex": 55.6,
+        "b_strict_ex": 62.2,
         "mcnemar_p": 0.125,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -485,6 +523,8 @@
         "broken": [],
         "a_final_ex": 80.0,
         "b_final_ex": 93.3,
+        "a_strict_ex": 53.3,
+        "b_strict_ex": 66.7,
         "mcnemar_p": 0.5,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -505,6 +545,8 @@
         ],
         "a_final_ex": 80.0,
         "b_final_ex": 80.0,
+        "a_strict_ex": 60.0,
+        "b_strict_ex": 60.0,
         "mcnemar_p": 1.0,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -560,6 +602,8 @@
         ],
         "a_final_ex": 60.0,
         "b_final_ex": 78.0,
+        "a_strict_ex": 43.0,
+        "b_strict_ex": 55.0,
         "mcnemar_p": 0.0009,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -584,6 +628,8 @@
         ],
         "a_final_ex": 71.1,
         "b_final_ex": 80.0,
+        "a_strict_ex": 51.1,
+        "b_strict_ex": 55.6,
         "mcnemar_p": 0.2891,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -620,6 +666,8 @@
         ],
         "a_final_ex": 50.9,
         "b_final_ex": 76.4,
+        "a_strict_ex": 36.4,
+        "b_strict_ex": 54.5,
         "mcnemar_p": 0.0026,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -641,6 +689,8 @@
         ],
         "a_final_ex": 60.0,
         "b_final_ex": 80.0,
+        "a_strict_ex": 46.7,
+        "b_strict_ex": 53.3,
         "mcnemar_p": 0.375,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,
@@ -672,6 +722,8 @@
         ],
         "a_final_ex": 47.5,
         "b_final_ex": 75.0,
+        "a_strict_ex": 32.5,
+        "b_strict_ex": 55.0,
         "mcnemar_p": 0.0074,
         "fixed_queries_using_v3_views": {
           "order_overview": 0,

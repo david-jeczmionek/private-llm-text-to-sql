@@ -7,8 +7,9 @@ writes the SQL, the query runs on a locked-down read-only connection, and the mo
 result in one to three sentences. No question, schema or result leaves the machine.
 
 - **Qwen2.5-Coder 7B answers 86.0% of 100 business questions correctly** on a demo wholesaler
-  database (prompt v3, CPU only), and 80.0% of the 40 held out from the v3 design; Llama 3.2 3B
-  answers 65.0% and 55.0%.
+  database (prompt v3, CPU only), or 62.0% under the strict matcher, which allows no extra
+  columns. On the 40 questions held out from the v3 design it answers 80.0%. Llama 3.2 3B
+  answers 65.0%, 48.0% strict and 55.0% on the held-out 40.
 - **Reruns barely differ:** three 7B runs in shuffled order wrote the same SQL for 96.0% of the
   questions and scored 78.0% to 80.0%.
 - **Business rules described as views (prompt v3) helped the 7B model on the questions they were
@@ -33,19 +34,31 @@ and highest of the three Qwen v2 runs.*
 
 Execution accuracy (EX): the model's query returns the same answer as the gold query (matching
 rule [below](#the-demo-database-and-the-benchmark)). Final answers, after up to three attempts.
+The default (lenient) matcher accepts a result that has every gold column plus extra ones, such
+as the revenue next to each of the "top 5 products"; the strict matcher accepts only results with
+exactly the gold columns. Both ignore column names, column order and (unless the question asks
+for an order) row order, and compare numbers at the coarser of the two printed precisions.
+
 Both models are 4-bit GGUF files (Q4_K_M) served by llama.cpp in Docker on an Apple M3 Pro,
 8 CPU threads, no GPU, temperature 0.
 
 | Final EX | Llama 3.2 3B, v1 | Llama 3.2 3B, v2 | Llama 3.2 3B, v3 | Qwen2.5-Coder 7B, v2: mean of 3 runs (range) | Qwen2.5-Coder 7B, v3 |
 |---|---|---|---|---|---|
 | All 100 questions | 55.0% | 60.0% | 65.0% | 79.3% (78.0–80.0) | 86.0% |
+| All 100, strict | 39.0% | 43.0% | 48.0% | 56.3% (55.0–57.0) | 62.0% |
 | Dev (45) | 64.4% | 71.1% | 75.6% | 80.0% (every run) | 88.9% |
 | Batch 1 (15): held out for v1 and v2, not for v3 | 60.0% | 60.0% | 60.0% | 80.0% (every run) | 93.3% |
 | Batch 2 (40): held out for every prompt | 42.5% | 47.5% | 55.0% | 78.3% (75.0–80.0) | 80.0% |
+| Batch 2, strict | 30.0% | 32.5% | 40.0% | 58.3% (55.0–60.0) | 60.0% |
 
 The v3 views were designed from the v2 failures on the dev questions and batch 1
 ([docs/V2_FAILURES.md](docs/V2_FAILURES.md)), so the v3 scores on those 60 questions are not
 held-out scores; batch 2 is the only split the v3 design did not see.
+
+The Llama v1 and v2 columns combine the 60-question run with its batch-2 run (`a_final_ex`,
+`a_strict_ex` and the `b_` values of the Llama comparisons in `results/comparisons.json`), the
+Qwen v2 column is `final_ex` and `strict_ex` in `variance_v2.json`, and the v3 columns come from
+each run's `summary.json`.
 
 Per-question output: Llama in [`results/v1/`](results/v1/), [`results/v2/`](results/v2/),
 [`results/v3/`](results/v3/), [`results/v1_batch2/`](results/v1_batch2/) and

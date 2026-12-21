@@ -5,8 +5,9 @@
 
 Reads records.jsonl of every run (eval.run_eval --shuffle SEED --out DIR) and reports, per split,
 the final execution accuracy of each run with the mean, standard deviation (n - 1) and range, the
-questions whose verdict is not the same in every run, and the share of questions for which every
-run wrote the same SQL. All runs must cover the same questions.
+same for the strict execution accuracy (no extra columns), the questions whose verdict is not the
+same in every run, and the share of questions for which every run wrote the same SQL. All runs
+must cover the same questions.
 """
 
 import argparse
@@ -33,17 +34,18 @@ def variance(runs: dict[str, list[dict]]) -> dict:
         splits.setdefault(first[i]["split"], []).append(i)
         if first[i]["split"] == "holdout":
             splits.setdefault(f"holdout batch {first[i].get('batch', 1)}", []).append(i)
-    out: dict = {"runs": list(runs), "n_questions": len(ids), "final_ex": {}}
-    for split, qs in splits.items():
-        values = [_pct([recs[i]["final_ok"] for i in qs]) for recs in by_run.values()]
-        out["final_ex"][split] = {
-            "n": len(qs),
-            "per_run": values,
-            "mean": round(statistics.mean(values), 1),
-            "sd": round(statistics.stdev(values), 1) if len(values) > 1 else 0.0,
-            "min": min(values),
-            "max": max(values),
-        }
+    out: dict = {"runs": list(runs), "n_questions": len(ids), "final_ex": {}, "strict_ex": {}}
+    for key, flag in (("final_ex", "final_ok"), ("strict_ex", "strict_ok")):
+        for split, qs in splits.items():
+            values = [_pct([recs[i][flag] for i in qs]) for recs in by_run.values()]
+            out[key][split] = {
+                "n": len(qs),
+                "per_run": values,
+                "mean": round(statistics.mean(values), 1),
+                "sd": round(statistics.stdev(values), 1) if len(values) > 1 else 0.0,
+                "min": min(values),
+                "max": max(values),
+            }
     flips = [i for i in ids if len({recs[i]["final_ok"] for recs in by_run.values()}) > 1]
     out["questions_with_different_verdicts"] = flips
     out["same_sql_in_every_run_pct"] = _pct(

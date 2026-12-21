@@ -60,14 +60,78 @@ def test_v3_gain_is_split_into_the_questions_it_was_designed_from_and_batch_2():
     ) in readme()
 
 
-def test_headline_gives_v3_on_all_questions_and_on_batch_2():
+def test_headline_gives_v3_lenient_strict_and_on_batch_2():
     qwen, llama = summary("qwen2.5-coder-7b/v3"), summary("v3")
     assert (
         f"answers {qwen['final_ex']}% of 100 business questions correctly** on a demo wholesaler "
-        f"database (prompt v3, CPU only), and {qwen['by_split']['holdout']['final_ex']}% of the 40 "
-        f"held out from the v3 design; Llama 3.2 3B answers {llama['final_ex']}% and "
-        f"{llama['by_split']['holdout']['final_ex']}%."
+        f"database (prompt v3, CPU only), or {qwen['strict_ex']}% under the strict matcher, which "
+        "allows no extra columns. On the 40 questions held out from the v3 design it answers "
+        f"{qwen['by_split']['holdout']['final_ex']}%. Llama 3.2 3B answers {llama['final_ex']}%, "
+        f"{llama['strict_ex']}% strict and {llama['by_split']['holdout']['final_ex']}% on the "
+        "held-out 40."
     ) in readme()
+
+
+def _pct(x: float) -> str:
+    return f"{x:.1f}%"
+
+
+def _spread(v: dict) -> str:
+    """A Qwen v2 cell: the mean of the three runs and their range."""
+    if v["min"] == v["max"]:
+        return f"{_pct(v['mean'])} (every run)"
+    return f"{_pct(v['mean'])} ({v['min']:.1f}–{v['max']:.1f})"
+
+
+def test_results_table_matches_the_committed_files():
+    """Every cell of the results table, lenient and strict, from the committed result files."""
+    v1_v2 = json.loads((ROOT / "results" / "comparisons.json").read_text())
+    v1_v2 = v1_v2["Llama 3.2 3B: v1 -> v2"]["by_split"]
+    spread = json.loads((ROOT / "results" / "qwen2.5-coder-7b" / "variance_v2.json").read_text())
+    v3 = {"llama": summary("v3"), "qwen": summary("qwen2.5-coder-7b/v3")}
+    for s in v3.values():
+        assert s["held_out_batches"] == [2]  # by_split: dev, batch 1, holdout (= batch 2)
+
+    def row(label, llama_split, metric, v3_value, qwen_split):
+        side = "final_ex" if metric == "final_ex" else "strict_ex"
+        cells = [
+            _pct(v1_v2[llama_split][f"a_{side}"]),
+            _pct(v1_v2[llama_split][f"b_{side}"]),
+            _pct(v3_value(v3["llama"])),
+            _spread(spread[metric][qwen_split]),
+            _pct(v3_value(v3["qwen"])),
+        ]
+        return f"| {label} | " + " | ".join(cells) + " |"
+
+    expected = [
+        row("All 100 questions", "all", "final_ex", lambda s: s["final_ex"], "all"),
+        row("All 100, strict", "all", "strict_ex", lambda s: s["strict_ex"], "all"),
+        row("Dev (45)", "dev", "final_ex", lambda s: s["by_split"]["dev"]["final_ex"], "dev"),
+        row(
+            "Batch 1 (15): held out for v1 and v2, not for v3",
+            "holdout batch 1",
+            "final_ex",
+            lambda s: s["by_split"]["batch 1"]["final_ex"],
+            "holdout batch 1",
+        ),
+        row(
+            "Batch 2 (40): held out for every prompt",
+            "holdout batch 2",
+            "final_ex",
+            lambda s: s["by_split"]["holdout"]["final_ex"],
+            "holdout batch 2",
+        ),
+        row(
+            "Batch 2, strict",
+            "holdout batch 2",
+            "strict_ex",
+            lambda s: s["by_split"]["holdout"]["strict_ex"],
+            "holdout batch 2",
+        ),
+    ]
+    lines = (ROOT / "README.md").read_text().splitlines()
+    start = lines.index(expected[0])
+    assert lines[start : start + len(expected)] == expected
 
 
 def test_limitations_quote_the_v3_interval_on_batch_2():

@@ -4,7 +4,8 @@
 
 For each pair in PAIRS (a list of result directories on each side; a side may combine a 60-
 question run with its batch-2 run), per split: questions answered correctly by each side (as a
-count and as final execution accuracy in percent), the questions fixed (wrong in A, right in B)
+count and as final execution accuracy in percent, and as strict execution accuracy, which allows
+no extra columns: a_strict_ex, b_strict_ex), the questions fixed (wrong in A, right in B)
 and broken (right in A, wrong in B), the two-sided exact McNemar p-value, i.e. the binomial
 test on the fixed and broken questions, and how many of B's queries for the fixed questions name
 each v3 view. A pair whose directories are not all present is skipped.
@@ -58,12 +59,13 @@ def compare(a: list[dict], b: list[dict], prompt: str) -> dict:
     for qid in sorted(a_by.keys() & b_by.keys()):
         ra, rb = a_by[qid], b_by[qid]
         for split in _splits(rb, prompt):
-            s = out.setdefault(
-                split, {"n": 0, "a_correct": 0, "b_correct": 0, "fixed": [], "broken": []}
-            )
+            counts = dict.fromkeys(("n", "a_correct", "b_correct", "a_strict", "b_strict"), 0)
+            s = out.setdefault(split, {**counts, "fixed": [], "broken": []})
             s["n"] += 1
             s["a_correct"] += ra["final_ok"]
             s["b_correct"] += rb["final_ok"]
+            s["a_strict"] += ra["strict_ok"]
+            s["b_strict"] += rb["strict_ok"]
             if rb["final_ok"] and not ra["final_ok"]:
                 s["fixed"].append(qid)
             if ra["final_ok"] and not rb["final_ok"]:
@@ -71,6 +73,8 @@ def compare(a: list[dict], b: list[dict], prompt: str) -> dict:
     for s in out.values():
         s["a_final_ex"] = round(100 * s["a_correct"] / s["n"], 1)
         s["b_final_ex"] = round(100 * s["b_correct"] / s["n"], 1)
+        s["a_strict_ex"] = round(100 * s.pop("a_strict") / s["n"], 1)
+        s["b_strict_ex"] = round(100 * s.pop("b_strict") / s["n"], 1)
         s["mcnemar_p"] = mcnemar_exact(len(s["fixed"]), len(s["broken"]))
         used = queries_using([b_by[q] for q in s["fixed"]])
         s["fixed_queries_using_v3_views"] = {v: used[v] for v in seed.V3_VIEWS}
