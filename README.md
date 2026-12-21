@@ -173,15 +173,16 @@ The model's SQL is never trusted. Four independent layers in [`t2sql/db.py`](t2s
 1. The database file is opened with `mode=ro&immutable=1` and `PRAGMA query_only = ON`.
 2. A SQLite authorizer allows reading and functions only; writes, `ATTACH`, `PRAGMA` and schema
    changes are denied by the engine itself.
-3. Only a single `SELECT` / `WITH` statement is accepted (semicolons inside string literals
-   are fine).
+3. Only a single `SELECT` / `WITH` statement is accepted (semicolons inside strings, quoted
+   identifiers and comments are fine).
 4. A progress handler stops queries after 5 s, no string or blob may grow past 1 MB
    (`SQLITE_LIMIT_LENGTH`, so `randomblob(500000000)` fails instead of allocating 500 MB), and
    results are capped at 200 rows.
 
 [`tests/test_db.py`](tests/test_db.py) checks each layer on its own: a write with the authorizer
-off, a `DELETE` hidden inside a CTE (stopped by the authorizer), a second statement, an endless
-recursive query, a 500 MB blob and the row cap.
+off, a `DELETE` hidden inside a CTE (stopped by the authorizer), a second statement (also after
+a string, a quoted identifier or a comment), an endless recursive query, a 500 MB blob and the
+row cap.
 
 ### The demo database and the benchmark
 

@@ -152,13 +152,17 @@ def schema_prompt(v3_views: bool = False) -> str:
 
 
 def validate(sql: str) -> str:
-    """Return the stripped statement, or raise QueryError unless it is one SELECT/WITH."""
+    """Return the stripped statement, or raise QueryError unless it is one SELECT/WITH.
+
+    A semicolon or keyword inside a string, a quoted identifier or a comment does not count:
+    "SELECT 1 AS \"a;b\" -- c; d" is one statement, "SELECT 1; DELETE ..." is two."""
     sql = sql.strip().rstrip(";").strip()
     if not sql:
         raise QueryError("The model did not return a SQL query.")
-    if ";" in _strip_literals(sql):
+    code = _code_only(sql).strip().rstrip(";")  # a trailing "; -- comment" ends one statement
+    if ";" in code:
         raise QueryError("Only a single SQL statement is allowed.")
-    if not re.match(r"(?is)^\s*(select|with)\b", sql):
+    if not re.match(r"(?is)^\s*(select|with)\b", code):
         raise QueryError("Only SELECT queries are allowed.")
     return sql
 
@@ -213,5 +217,16 @@ def execute(
     return result if raw else rounded(result)
 
 
-def _strip_literals(sql: str) -> str:
-    return re.sub(r"'(?:[^']|'')*'", "''", sql)
+# What SQLite's tokenizer reads as one token or comment, so a semicolon inside does not end the
+# statement: 'string' (and x'blob'), "identifier", `identifier`, [identifier], -- comment to the
+# end of the line, /* comment */. An unterminated one runs to the end of the text, as in SQLite
+# (which rejects an unterminated string or identifier and ends an unterminated comment there).
+_TOKENS_WITH_TEXT = re.compile(
+    r"""'(?:[^']|'')*'?|"(?:[^"]|"")*"?|`(?:[^`]|``)*`?|\[[^\]]*\]?|--[^\n]*|/\*.*?(?:\*/|\Z)""",
+    re.S,
+)
+
+
+def _code_only(sql: str) -> str:
+    """sql with every string, quoted identifier and comment replaced by a space."""
+    return _TOKENS_WITH_TEXT.sub(" ", sql)

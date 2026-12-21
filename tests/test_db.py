@@ -40,6 +40,44 @@ def test_semicolon_inside_literal_allowed():
     assert run("SELECT 'a;b'")["rows"] == [["a;b"]]
 
 
+@pytest.mark.parametrize(
+    "sql",
+    [
+        'SELECT 1 AS "a;b"',
+        "SELECT 1 AS [a;b]",
+        "SELECT 1 AS `a;b`",
+        "SELECT 1 -- one; not two",
+        "SELECT 1 /* ; */",
+        "SELECT 1; -- trailing comment",
+        "-- top customers; by revenue\nSELECT 1",
+        "SELECT 'it''s; fine'  /* it's */",
+    ],
+)
+def test_semicolon_inside_identifier_or_comment_allowed(sql):
+    assert run(sql)["rows"][0][0] in (1, "it's; fine")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT ';'; DELETE FROM customers",
+        'SELECT 1 AS "a;b"; DELETE FROM customers',
+        "SELECT 1 /* c */; SELECT 2",
+        "SELECT 1 -- it's\n; DELETE FROM customers",  # the quote is inside the comment
+        "SELECT '--'; DELETE FROM customers",  # the dashes are inside the string
+        "SELECT [x]; SELECT 2",
+    ],
+)
+def test_second_statement_after_quotes_or_comments_rejected(sql):
+    with pytest.raises(db.QueryError, match="single SQL statement"):
+        db.validate(sql)
+
+
+def test_select_hidden_in_a_comment_does_not_count():
+    with pytest.raises(db.QueryError, match="Only SELECT"):
+        db.validate("/* SELECT */ DELETE FROM customers")
+
+
 def test_write_inside_cte_denied_by_authorizer():
     with pytest.raises(db.QueryError, match="not authorized"):
         run("WITH x AS (SELECT 1) DELETE FROM customers")
