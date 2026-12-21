@@ -1,8 +1,11 @@
 """The HTTP API with a scripted stand-in for the model (no LLM server needed)."""
 
+import threading
+
 import httpx
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from t2sql import app as api
@@ -75,3 +78,35 @@ def test_schema_and_health():
     names = {t["name"] for t in api.schema()}
     assert {"customers", "orders", "sales_lines"} <= names
     assert api.health() == {"ok": True}
+
+
+def test_api_key_is_off_by_default_and_required_when_set(monkeypatch):
+    client = TestClient(api.app)
+    monkeypatch.setattr(api, "API_KEY", "")  # T2SQL_API_KEY unset
+    assert client.get("/schema").status_code == 200
+    monkeypatch.setattr(api, "API_KEY", "test-key")
+    for headers in ({}, {"X-API-Key": "wrong"}, {"X-API-Key": ""}):
+        assert client.get("/schema", headers=headers).status_code == 401
+        assert client.post("/ask", json={"question": "?"}, headers=headers).status_code == 401
+    assert client.get("/schema", headers={"X-API-Key": "test-key"}).status_code == 200
+    assert client.get("/health").status_code == 200  # no key needed
+    llm = StubLLM(["```sql\nSELECT COUNT(*) AS n FROM customers\n```", "We have 260 customers."])
+    monkeypatch.setattr(api, "llm", llm)
+    r = client.post("/ask", json={"question": "Customers?"}, headers={"X-API-Key": "test-key"})
+    assert r.status_code == 200 and r.json()["rows"] == [[260]]
+
+
+def test_questions_over_the_concurrency_cap_get_a_429_and_slots_are_released(monkeypatch):
+    monkeypatch.setattr(api, "_slots", threading.BoundedSemaphore(1))
+    assert api._slots.acquire(blocking=False)  # one question is being answered
+    with pytest.raises(HTTPException) as e:
+        api.ask(api.AskRequest(question="How many customers do we have?"))
+    assert e.value.status_code == 429 and e.value.headers == {"Retry-After": "10"}
+    api._slots.release()
+    replies = [httpx.ConnectError("refused"), "DELETE FROM customers", "x", "y"]
+    monkeypatch.setattr(api, "llm", StubLLM(replies))
+    for status in (503, 422):  # the slot is given back after a failure as well
+        with pytest.raises(HTTPException) as e:
+            api.ask(api.AskRequest(question="How many customers do we have?"))
+        assert e.value.status_code == status
+    assert api._slots.acquire(blocking=False)

@@ -240,7 +240,8 @@ official Spider scorer is downloaded); the Spider code runs on a tiny fixture da
 - **Spider code** ([`tests/test_spider.py`](tests/test_spider.py)): prompt, repair round,
   sampling, intervals, taxonomy rules.
 - **HTTP API** ([`tests/test_app.py`](tests/test_app.py)): routes, request limits, unrounded
-  rows for the user, 422 when no query runs, 503 when the model server does not answer.
+  rows for the user, 422 when no query runs, 503 when the model server does not answer, the
+  optional API key, and 429 over the concurrency cap.
 - **Makefile** ([`tests/test_makefile.py`](tests/test_makefile.py)): the Spider and variance
   loops stop at the first failed model run and stop their server, so no report is built from
   partial results; each model target runs the questions and prompts it names;
@@ -320,6 +321,11 @@ curl -s localhost:8000/ask -H 'Content-Type: application/json' \
      -d '{"question": "Revenue by region in 2026"}'
 ```
 
+The API has no authentication unless `T2SQL_API_KEY` is set; then `/ask` and `/schema` need the
+header `X-API-Key` with that value. `T2SQL_MAX_CONCURRENT` (default 2) caps the questions answered
+at once; a question over the cap gets HTTP 429. See [Limitations](#limitations) before exposing it
+beyond `127.0.0.1`, uvicorn's default address.
+
 ### Run the evaluations step by step
 
 ```bash
@@ -355,7 +361,7 @@ t2sql/
   pipeline.py   prompts (v1, v2, v3), SQL generation with self-correction, answer, number check
   evaluate.py   execution-accuracy comparison of two query results
   spider.py     Spider schema prompt, read-only access, wrapper around the official scorer
-  app.py        FastAPI: POST /ask, GET /schema, GET /health
+  app.py        FastAPI: POST /ask, GET /schema, GET /health; optional API key, concurrency cap
   __main__.py   command line: python -m t2sql "question"
 eval/
   questions.jsonl   100 questions with gold SQL (45 dev, 15 in batch 1, 40 in batch 2)
@@ -416,6 +422,13 @@ tests/              unit tests (see Validation)
   wrong (8 hand-checked failures per model), and on `flight_2` they count empty answers as right
   whatever the query (empty-vs-empty credits 7 Llama and 10 Qwen answers). Leaving the
   empty-gold questions out moves the weighted scores by 0.1 points (70.5% and 90.3%).
+- **The HTTP API is a demo, not a hardened service.** Any caller that reaches `/ask` can read
+  every table through the SQL the model writes; there are no users and no per-table
+  permissions. By default it has no authentication: `T2SQL_API_KEY` adds a single shared key
+  (compared in constant time, sent in plain text unless a TLS proxy is in front). There is no
+  rate limit. The handlers are synchronous, and a question makes up to four model calls of up to
+  300 s each (the model client's timeout), so `T2SQL_MAX_CONCURRENT` (default 2) caps the
+  questions answered at once and turns the rest away with 429.
 - The model weights are downloaded from Hugging Face by the script and are not part of this
   repository.
 
