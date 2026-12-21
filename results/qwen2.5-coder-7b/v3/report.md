@@ -2,10 +2,13 @@
 
 100 questions, run 2026-12-16. Temperature 0.
 
+holdout: batch 2 (h16-h55), the only questions not used to design the v3 views. Batch 1 (h01-h15) is held out for v1 and v2 only: the v3 views were designed from the v2 failures on the dev questions and batch 1.
+
 | Split | n | First attempt | Final | Strict |
 |---|---|---|---|---|
 | dev | 45 | 86.7 % | 88.9 % | 62.2 % |
-| holdout | 55 | 80.0 % | 83.6 % | 61.8 % |
+| batch 1 | 15 | 86.7 % | 93.3 % | 66.7 % |
+| holdout | 40 | 77.5 % | 80.0 % | 60.0 % |
 
 All questions:
 
@@ -85,7 +88,7 @@ FROM ticket_overview WHERE is_resolved = 1
 ```
 Returned [[2.5]], expected [[50.76]]
 
-**h11 (holdout, join)** How many orders came from each customer segment in 2026, counting every status?
+**h11 (batch 1, join)** How many orders came from each customer segment in 2026, counting every status?
 
 ```sql
 SELECT segment, COUNT(order_id) AS total_orders

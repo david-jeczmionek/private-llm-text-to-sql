@@ -32,6 +32,10 @@
     "order_overview": 0,
     "ticket_overview": 0
   },
+  "held_out_batches": [
+    1,
+    2
+  ],
   "by_split": {
     "dev": {
       "n": 45,

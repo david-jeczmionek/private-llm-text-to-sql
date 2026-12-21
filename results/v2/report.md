@@ -2,6 +2,8 @@
 
 60 questions, run 2026-12-13. Temperature 0.
 
+holdout: questions written after the v1 error analysis (h01-h55), not used to write the v1 or v2 prompt.
+
 | Split | n | First attempt | Final | Strict |
 |---|---|---|---|---|
 | dev | 45 | 68.9 % | 71.1 % | 51.1 % |

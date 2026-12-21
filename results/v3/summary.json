@@ -34,6 +34,9 @@
     "order_overview": 0,
     "ticket_overview": 2
   },
+  "held_out_batches": [
+    2
+  ],
   "by_split": {
     "dev": {
       "n": 45,
@@ -45,18 +48,6 @@
       ],
       "strict_ex": 55.6
     },
-    "holdout": {
-      "n": 55,
-      "first_attempt_ex": 49.1,
-      "final_ex": 56.4,
-      "final_ex_wilson95": [
-        43.3,
-        68.6
-      ],
-      "strict_ex": 41.8
-    }
-  },
-  "holdout_by_batch": {
     "batch 1": {
       "n": 15,
       "first_attempt_ex": 60.0,
@@ -67,7 +58,7 @@
       ],
       "strict_ex": 46.7
     },
-    "batch 2": {
+    "holdout": {
       "n": 40,
       "first_attempt_ex": 45.0,
       "final_ex": 55.0,

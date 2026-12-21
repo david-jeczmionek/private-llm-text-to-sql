@@ -8,6 +8,9 @@ count and as final execution accuracy in percent), the questions fixed (wrong in
 and broken (right in A, wrong in B), the two-sided exact McNemar p-value, i.e. the binomial
 test on the fixed and broken questions, and how many of B's queries for the fixed questions name
 each v3 view. A pair whose directories are not all present is skipped.
+
+The splits are those of B's prompt (run_eval.split_of): "holdout" holds the questions held out for
+it, so for a v3 run only batch 2, with batch 1 as "batch 1".
 """
 
 import argparse
@@ -15,7 +18,7 @@ import json
 import math
 from pathlib import Path
 
-from eval.run_eval import queries_using
+from eval.run_eval import HELD_OUT_BATCHES, queries_using, split_of
 from t2sql import seed
 from t2sql.jsonl import read_jsonl
 
@@ -41,19 +44,20 @@ def mcnemar_exact(fixed: int, broken: int) -> float:
     return round(min(1.0, 2 * tail), 4)
 
 
-def _split_of(r: dict) -> list[str]:
-    if r["split"] == "dev":
-        return ["all", "dev"]
-    return ["all", "holdout", f"holdout batch {r.get('batch', 1)}"]
+def _splits(r: dict, prompt: str) -> list[str]:
+    split = split_of(r, prompt)
+    if split == "holdout" and len(HELD_OUT_BATCHES[prompt]) > 1:
+        return ["all", split, f"holdout batch {r.get('batch', 1)}"]
+    return ["all", split]
 
 
-def compare(a: list[dict], b: list[dict]) -> dict:
-    """Per split, on the questions both sides answered."""
+def compare(a: list[dict], b: list[dict], prompt: str) -> dict:
+    """Per split of B's prompt, on the questions both sides answered."""
     a_by, b_by = {r["id"]: r for r in a}, {r["id"]: r for r in b}
     out: dict = {}
     for qid in sorted(a_by.keys() & b_by.keys()):
         ra, rb = a_by[qid], b_by[qid]
-        for split in _split_of(rb):
+        for split in _splits(rb, prompt):
             s = out.setdefault(
                 split, {"n": 0, "a_correct": 0, "b_correct": 0, "fixed": [], "broken": []}
             )
@@ -70,7 +74,7 @@ def compare(a: list[dict], b: list[dict]) -> dict:
         s["mcnemar_p"] = mcnemar_exact(len(s["fixed"]), len(s["broken"]))
         used = queries_using([b_by[q] for q in s["fixed"]])
         s["fixed_queries_using_v3_views"] = {v: used[v] for v in seed.V3_VIEWS}
-    order = ["all", "dev", "holdout", "holdout batch 1", "holdout batch 2"]
+    order = ["all", "dev", "batch 1", "holdout", "holdout batch 1", "holdout batch 2"]
     return {k: out[k] for k in order if k in out}
 
 
@@ -78,6 +82,12 @@ def _records(dirs: list[str], results: Path) -> list[dict] | None:
     if not all((results / d / "records.jsonl").exists() for d in dirs):
         return None
     return [r for d in dirs for r in read_jsonl(results / d / "records.jsonl")]
+
+
+def _prompt(dirs: list[str], results: Path) -> str:
+    """The prompt version of the runs in dirs, from their summary.json (one version per side)."""
+    (prompt,) = {json.loads((results / d / "summary.json").read_text())["prompt"] for d in dirs}
+    return prompt
 
 
 def main() -> None:
@@ -92,7 +102,8 @@ def main() -> None:
     for name, a_dirs, b_dirs in PAIRS:
         a, b = _records(a_dirs, results), _records(b_dirs, results)
         if a is not None and b is not None:
-            report[name] = {"a": a_dirs, "b": b_dirs, "by_split": compare(a, b)}
+            prompt = _prompt(b_dirs, results)
+            report[name] = {"a": a_dirs, "b": b_dirs, "by_split": compare(a, b, prompt)}
     Path(args.out).write_text(json.dumps(report, indent=2) + "\n")
     for name, r in report.items():
         cells = [

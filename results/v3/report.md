@@ -2,10 +2,13 @@
 
 100 questions, run 2026-12-16. Temperature 0.
 
+holdout: batch 2 (h16-h55), the only questions not used to design the v3 views. Batch 1 (h01-h15) is held out for v1 and v2 only: the v3 views were designed from the v2 failures on the dev questions and batch 1.
+
 | Split | n | First attempt | Final | Strict |
 |---|---|---|---|---|
 | dev | 45 | 66.7 % | 75.6 % | 55.6 % |
-| holdout | 55 | 49.1 % | 56.4 % | 41.8 % |
+| batch 1 | 15 | 60.0 % | 60.0 % | 46.7 % |
+| holdout | 40 | 45.0 % | 55.0 % | 40.0 % |
 
 All questions:
 
@@ -148,7 +151,7 @@ AND order_id NOT IN (SELECT order_id FROM sales_lines WHERE strftime('%Y', order
 ```
 Returned [[196]], expected [[3]]
 
-**h02 (holdout, aggregate)** What was total gross margin in 2026?
+**h02 (batch 1, aggregate)** What was total gross margin in 2026?
 
 ```sql
 SELECT ROUND(100.0 * SUM(gross_margin), 1) AS gross_margin_pct
@@ -157,7 +160,7 @@ WHERE strftime('%Y', order_date) = '2026'
 ```
 Returned [[519203242.0]], expected [[5192032.42]]
 
-**h08 (holdout, time_series)** Monthly revenue of the Winter Sports category in 2025
+**h08 (batch 1, time_series)** Monthly revenue of the Winter Sports category in 2025
 
 ```sql
 SELECT ROUND(SUM(revenue), 2) AS revenue_eur
@@ -167,7 +170,7 @@ WHERE strftime('%Y', order_date) = '2025' AND category = 'Winter Sports'
 ```
 Returned [[1507726.37]], expected [['2025-01', 351635.35], ['2025-02', 107441.31], ['2025-03', 156978.05]]
 
-**h10 (holdout, business_rule)** Of the 2025 orders that were shipped, what percentage shipped within 2 days?
+**h10 (batch 1, business_rule)** Of the 2025 orders that were shipped, what percentage shipped within 2 days?
 
 ```sql
 SELECT ROUND(100.0 * COUNT(CASE WHEN shipped_date - order_date <= 2 THEN 1 END) / COUNT(*), 1) AS shipped_within_2_days
@@ -176,7 +179,7 @@ WHERE strftime('%Y', order_date) = '2025' AND status = 'shipped'
 ```
 Returned [[None]], expected [[41.47]]
 
-**h12 (holdout, join)** Which account managers have more than 30 customers?
+**h12 (batch 1, join)** Which account managers have more than 30 customers?
 
 ```sql
 SELECT manager_id AS account_manager, COUNT(*) AS num_customers
@@ -186,7 +189,7 @@ HAVING COUNT(*) > 30
 ```
 Returned [], expected [['Henrik Dvorak'], ['Lena Visser'], ['Mateo Schmidt']]
 
-**h14 (holdout, tickets)** Average hours to resolve Billing tickets
+**h14 (batch 1, tickets)** Average hours to resolve Billing tickets
 
 ```sql
 SELECT category, AVG(CASE WHEN category = 'Billing' THEN (julianday(resolved_at) - julianday(opened_at)) * 24 END) AS avg_hours_to_resolve
@@ -195,7 +198,7 @@ GROUP BY category
 ```
 Returned [['Billing', 38.05], ['Delivery delay', None], ['Other', None]], expected [[38.0]]
 
-**h15 (holdout, multi_step)** Which product categories grew revenue by more than 40% from 2024 to 2025?
+**h15 (batch 1, multi_step)** Which product categories grew revenue by more than 40% from 2024 to 2025?
 
 ```sql
 SELECT category, ROUND(100.0 * (SUM(revenue) - SUM(revenue_2024) OVER (ORDER BY strftime('%Y', order_date))), 1) AS growth_pct

@@ -8,9 +8,11 @@
     python -m eval.plot                           # compare the versions
 
 Results go to results/<prompt>/ (or --out). Questions are split into "dev" (45, used for the error
-analysis that produced v2) and "holdout" (55, only used to score): h01-h15 were written after the
-v1 error analysis (batch 1, with the dev questions the 60 questions of the v1 and v2 runs), h16-h55
-later, before any model was run on them (batch 2). --batch 1 runs the 60 questions only.
+analysis that produced v2) and "holdout" (55, not used to write v1 or v2): h01-h15 were written
+after the v1 error analysis (batch 1, with the dev questions the 60 questions of the v1 and v2
+runs), h16-h55 later, before any model was run on them (batch 2). The v3 views were designed from
+the v2 failures on the 60 questions, batch 1 included, so for v3 only batch 2 is held out and
+summaries label batch 1 "batch 1" instead (split_of). --batch 1 runs the 60 questions only.
 --shuffle SEED asks the questions in a random order (records are still written in file order), to
 measure how much a run changes when only the order of the requests changes.
 
@@ -127,6 +129,21 @@ def scores(records: list[dict]) -> dict:
 
 SCHEMA_OBJECTS = (*seed.TABLES, seed.VIEW_NAME, *seed.V3_VIEWS)
 
+# The held-out batches of each prompt: the batches whose results were not used to write it. The v2
+# rules come from the v1 failures on the dev questions. The v3 views come from the v2 failures on
+# the dev questions and batch 1 (docs/V2_FAILURES.md, results/v2/failures.csv), so batch 1 is not
+# held out for v3.
+HELD_OUT_BATCHES = {"v1": (1, 2), "v2": (1, 2), "v3": (2,)}
+
+
+def split_of(record: dict, prompt: str) -> str:
+    """The split label of a question for a prompt: dev, holdout (held out for this prompt), or
+    batch <n> for a batch the prompt was designed on."""
+    if record["split"] == "dev":
+        return "dev"
+    batch = record.get("batch", 1)
+    return "holdout" if batch in HELD_OUT_BATCHES[prompt] else f"batch {batch}"
+
 
 def queries_using(records: list[dict]) -> dict[str, int]:
     """Number of final queries that name each table or view (as a whole word)."""
@@ -139,7 +156,7 @@ def queries_using(records: list[dict]) -> dict[str, int]:
 def summarise(records: list[dict], meta: dict) -> dict:
     by_cat, by_split = defaultdict(list), defaultdict(list)
     for r in records:
-        by_split[r["split"]].append(r)
+        by_split[split_of(r, meta["prompt"])].append(r)
         if r["split"] == "dev":
             by_cat[r["category"]].append(r)
     explained = [r for r in records if "answer" in r]
@@ -165,6 +182,7 @@ def summarise(records: list[dict], meta: dict) -> dict:
         "sql_seconds_p90": round(seconds[int(0.9 * (len(seconds) - 1))], 1),
         "total_seconds_median": round(statistics.median(r["total_seconds"] for r in records), 1),
         "final_queries_using": queries_using(records),
+        "held_out_batches": list(HELD_OUT_BATCHES[meta["prompt"]]),
         "by_split": {k: scores(rs) for k, rs in by_split.items()},
         **(
             {
@@ -180,12 +198,29 @@ def summarise(records: list[dict], meta: dict) -> dict:
     }
 
 
+_V1_V2_NOTE = (
+    "holdout: questions written after the v1 error analysis (h01-h55), not used to write the v1 "
+    "or v2 prompt."
+)
+HELD_OUT_NOTE = {
+    "v1": _V1_V2_NOTE,
+    "v2": _V1_V2_NOTE,
+    "v3": (
+        "holdout: batch 2 (h16-h55), the only questions not used to design the v3 views. Batch 1 "
+        "(h01-h15) is held out for v1 and v2 only: the v3 views were designed from the v2 "
+        "failures on the dev questions and batch 1."
+    ),
+}
+
+
 def markdown(summary: dict, records: list[dict]) -> str:
     s = summary
     lines = [
         f"# Evaluation: {s['model']}, prompt {s['prompt']}, on {s['hardware']}",
         "",
         f"{s['n_questions']} questions, run {s['date']}. Temperature 0.",
+        "",
+        HELD_OUT_NOTE[s["prompt"]],
         "",
         "| Split | n | First attempt | Final | Strict |",
         "|---|---|---|---|---|",
@@ -221,7 +256,7 @@ def markdown(summary: dict, records: list[dict]) -> str:
         if not r["final_ok"]:
             err = r["attempts"][-1]["error"]
             lines += [
-                f"**{r['id']} ({r['split']}, {r['category']})** {r['question']}",
+                f"**{r['id']} ({split_of(r, s['prompt'])}, {r['category']})** {r['question']}",
                 "",
                 "```sql",
                 r["pred_sql"],
