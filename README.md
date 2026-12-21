@@ -243,11 +243,14 @@ official Spider scorer is downloaded); the Spider code runs on a tiny fixture da
   rows for the user, 422 when no query runs, 503 when the model server does not answer.
 - **Makefile** ([`tests/test_makefile.py`](tests/test_makefile.py)): the Spider and variance
   loops stop at the first failed model run and stop their server, so no report is built from
-  partial results; each model target runs the questions and prompts it names; and
-  `make rescore-benchmark` covers every committed run.
+  partial results; each model target runs the questions and prompts it names;
+  `make rescore-benchmark` covers every committed run; and CI reruns it.
 
 Beyond the unit tests: `make rescore` recomputes every score in `results/` from the saved
-queries and reproduces every file unchanged (checked on a fresh clone). The official Spider
+queries and reproduces every file unchanged (checked on a fresh clone). CI runs
+`make rescore-benchmark rounding-check-benchmark` on every push, offline, and fails if any
+committed file changes; the figures are redrawn but not compared there, because PNG bytes can
+differ between platforms. The official Spider
 scorer was run inside the runner and through its own command line and agrees on every question
 for both models (`results/spider/*/official_cli.json`). The rounding check is described above.
 

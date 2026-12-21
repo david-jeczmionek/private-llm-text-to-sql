@@ -134,3 +134,18 @@ def test_rescore_benchmark_covers_every_committed_run():
         default_dir = len(run.parts) == 1 and f"--prompt {run.name} --rescore\n" in out
         looped = re.sub(r"run\d$", "run$s", run.as_posix())  # the loop over the repeated runs
         assert default_dir or f"--rescore --out results/{looped}" in out, run
+
+
+def test_ci_reruns_the_rescoring_offline_and_fails_on_a_changed_file():
+    steps = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    assert "make rescore-benchmark rounding-check-benchmark PY=python" in steps
+    assert "git diff --exit-code -- . ':(exclude)docs/images'" in steps
+    out = subprocess.run(
+        ["make", "-n", "rescore-benchmark", "rounding-check-benchmark", "PY=python"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert "eval.run_spider" not in out and "download" not in out  # no Spider data, no network
+    assert "python -m eval.rounding_check --benchmark-only" in out

@@ -18,3 +18,9 @@ jobs:
       # Spider and the model server are not available in CI: the Spider code is tested on a
       # tiny fixture database, and the test that needs the official scripts skips itself.
       - run: python -m pytest -q
+      # Reproducibility, offline: rebuild data/company.db, recompute every benchmark score, the
+      # comparisons, the Qwen spread and the rounding check of the benchmark runs from the saved
+      # queries (no model, no Spider data), then fail if any committed file changed. The figures
+      # are redrawn as well but not compared: PNG bytes can differ between platforms.
+      - run: make rescore-benchmark rounding-check-benchmark PY=python
+      - run: git diff --exit-code -- . ':(exclude)docs/images'
