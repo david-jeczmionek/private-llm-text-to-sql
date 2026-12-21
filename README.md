@@ -7,12 +7,16 @@ writes the SQL, the query runs on a locked-down read-only connection, and the mo
 result in one to three sentences. No question, schema or result leaves the machine.
 
 - **Qwen2.5-Coder 7B answers 86.0% of 100 business questions correctly** on a demo wholesaler
-  database (prompt v3, CPU only); Llama 3.2 3B answers 65.0%.
+  database (prompt v3, CPU only), and 80.0% of the 40 held out from the v3 design; Llama 3.2 3B
+  answers 65.0% and 55.0%.
 - **Reruns barely differ:** three 7B runs in shuffled order wrote the same SQL for 96.0% of the
   questions and scored 78.0% to 80.0%.
-- **Business rules described as views helped the 7B model** (against each of its three v2 runs:
-  8 questions fixed, 0 to 2 broken, exact McNemar p = 0.008 to 0.11, so below 0.05 against the
-  first run only) **but not the 3B** (10 fixed, 5 broken, p = 0.30).
+- **Business rules described as views (prompt v3) helped the 7B model on the questions they were
+  designed from, with no measurable gain on new ones.** Against each of its three v2 runs: 8
+  questions fixed, 0 to 2 broken, exact McNemar p = 0.008 to 0.11, so below 0.05 against the
+  first run only. But 6 of the 8 are among the 60 questions whose v2 failures shaped the views; on
+  batch 2, the only questions the v3 design did not see, v3 fixed 2 and broke 0, 2 and 2 (p = 0.50
+  to 1.0). The 3B gained nothing measurable (10 fixed, 5 broken, p = 0.30).
 - **40 held-out questions written before any model saw them** are the hardest for Llama: 47.5%
   with v2, against 71.1% on the dev questions its prompt was tuned on.
 - **On a 200-question Spider 1.0 subset** the loop scores 70.4% (Llama) and 90.4% (Qwen) official
@@ -20,8 +24,10 @@ result in one to three sentences. No question, schema or result leaves the machi
 
 ![Execution accuracy per question split for every run](docs/images/accuracy_by_split.png)
 
-*Dev questions shaped the v2 rules; the held-out questions were only scored. Whiskers: the 95%
-Wilson interval of a single run, or the lowest and highest of the three Qwen v2 runs.*
+*The v1 failures on the dev questions shaped the v2 rules, and the v2 failures on dev and batch 1
+the v3 views, so batch 1 is held out for v1 and v2 only (hatched for v3) and batch 2 is the only
+split held out for every prompt. Whiskers: the 95% Wilson interval of a single run, or the lowest
+and highest of the three Qwen v2 runs.*
 
 ## Results on the demo database
 
@@ -34,8 +40,12 @@ Both models are 4-bit GGUF files (Q4_K_M) served by llama.cpp in Docker on an Ap
 |---|---|---|---|---|---|
 | All 100 questions | 55.0% | 60.0% | 65.0% | 79.3% (78.0–80.0) | 86.0% |
 | Dev (45) | 64.4% | 71.1% | 75.6% | 80.0% (every run) | 88.9% |
-| Held-out batch 1 (15) | 60.0% | 60.0% | 60.0% | 80.0% (every run) | 93.3% |
-| Held-out batch 2 (40) | 42.5% | 47.5% | 55.0% | 78.3% (75.0–80.0) | 80.0% |
+| Batch 1 (15): held out for v1 and v2, not for v3 | 60.0% | 60.0% | 60.0% | 80.0% (every run) | 93.3% |
+| Batch 2 (40): held out for every prompt | 42.5% | 47.5% | 55.0% | 78.3% (75.0–80.0) | 80.0% |
+
+The v3 views were designed from the v2 failures on the dev questions and batch 1
+([docs/V2_FAILURES.md](docs/V2_FAILURES.md)), so the v3 scores on those 60 questions are not
+held-out scores; batch 2 is the only split the v3 design did not see.
 
 Per-question output: Llama in [`results/v1/`](results/v1/), [`results/v2/`](results/v2/),
 [`results/v3/`](results/v3/), [`results/v1_batch2/`](results/v1_batch2/) and
@@ -61,14 +71,20 @@ their medians of 10.5 to 14.8 s per question are upper bounds, not measurements.
   compared with paired McNemar tests on the same questions. One run's 95% Wilson interval on the
   100 questions is far wider than the rerun spread: 77.9–91.5% for Qwen v3 (`final_ex_wilson95`).
   Llama was run once per prompt, so its rerun spread is not measured.
-- **The views helped Qwen, mostly without being queried.** v3 adds `order_overview` (every order,
-  whatever its status, with `is_sold`, `days_to_ship`, line count and value) and `ticket_overview`
-  (`is_resolved`, `hours_to_resolve`), aimed at the largest v2 failure classes. Against every v2
-  run, v3 fixed the same 8 questions and broke only h45 and h54, which also flip between v2 runs.
-  Only 1 of the 8 fixed queries names a view (`ticket_overview`; `fixed_queries_using_v3_views`
-  in `results/comparisons.json`), so the gain seems to come from the view descriptions, which
-  spell out that an order count includes every status, more than from the views. Llama's 100 v3
-  queries name `ticket_overview` twice and `order_overview` never.
+- **The views helped Qwen on the questions they were designed from, mostly without being
+  queried, and not measurably on new questions.** v3 adds `order_overview` (every order, whatever
+  its status, with `is_sold`, `days_to_ship`, line count and value) and `ticket_overview`
+  (`is_resolved`, `hours_to_resolve`), aimed at the largest failure classes of Llama's v2 run on
+  the first 60 questions, dev and batch 1 ([docs/V2_FAILURES.md](docs/V2_FAILURES.md)). Against
+  every v2 run, v3 fixed the same 8 questions and broke only h45 and h54, which also flip between
+  v2 runs. 6 of the 8 fixes are among those 60 questions (q18, q26, q35, q40 and the batch-1
+  questions h01 and h10, both listed in `results/v2/failures.csv`). On batch 2, the only questions
+  the v3 design did not see, v3 fixed 2 (h18, h42) and broke 0, 2 and 2 against the three v2 runs
+  (p = 0.50, 1.0 and 1.0): 80.0% against 75.0% to 80.0%. Only 1 of the 8 fixed queries names a
+  view (`ticket_overview`; `fixed_queries_using_v3_views` in `results/comparisons.json`), so the
+  gain seems to come from the view descriptions, which spell out that an order count includes
+  every status, more than from the views. Llama's 100 v3 queries name `ticket_overview` twice and
+  `order_overview` never; on batch 2 its v3 run fixed 6 and broke 3 (p = 0.51).
 - **Prompt rules fixed what they were written for, and little else.** v2 adds four rules, each
   aimed at one failure class from the v1 dev run. Against v1 it fixed 3 dev questions and broke
   none (p = 0.25). On the 55 held-out questions it fixed 8 and broke 6 (p = 0.79). The model often
@@ -161,10 +177,11 @@ by [`t2sql/seed.py`](t2sql/seed.py) with a fixed seed (tables, row counts and de
 [docs/BENCHMARK.md](docs/BENCHMARK.md)).
 [`eval/questions.jsonl`](eval/questions.jsonl): 100 questions with gold SQL. 45 **dev** questions
 in 9 categories were written first. 55 **held-out** questions in 8 of the 9 categories (no
-follow-up) are used only to score. Batch 1 (`h01` to `h15`) was written after the v1 error
-analysis. Batch 2 (`h16` to `h55`, 5 per category) was written and committed with its gold SQL
-before any model was run on it. Categories, examples and the batches are in
-[docs/BENCHMARK.md](docs/BENCHMARK.md).
+follow-up) were not used to write the v1 or v2 prompt. Batch 1 (`h01` to `h15`) was written after
+the v1 error analysis; its v2 failures, with the dev ones, were used to design the v3 views, so
+for v3 it is not held out. Batch 2 (`h16` to `h55`, 5 per category) was written and committed with
+its gold SQL before any model was run on it, and is held out for every prompt. Categories,
+examples and the batches are in [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 **Matching rule** ([`t2sql/evaluate.py`](t2sql/evaluate.py)). Both queries run on the same
 database and their results are compared as a multiset of rows; column names, column order and
@@ -199,7 +216,8 @@ official Spider scorer is downloaded); the Spider code runs on a tiny fixture da
   and each run covers exactly the questions of its batch.
 - **Run comparisons** ([`tests/test_variance.py`](tests/test_variance.py)): the run-to-run
   report, the paired comparison with its exact McNemar p-values against hand-computed values, the
-  per-view query counts and the figure's per-split counts.
+  per-view query counts, the figure's per-split counts, and batch 1 held out for v1 and v2 but
+  not for v3.
   [`tests/test_readme.py`](tests/test_readme.py) checks the comparisons this README quotes
   against `results/comparisons.json`.
 - **Spider code** ([`tests/test_spider.py`](tests/test_spider.py)): prompt, repair round,
@@ -319,7 +337,7 @@ t2sql/
   app.py        FastAPI: POST /ask, GET /schema, GET /health
   __main__.py   command line: python -m t2sql "question"
 eval/
-  questions.jsonl   100 questions with gold SQL (45 dev, 55 held-out in two batches)
+  questions.jsonl   100 questions with gold SQL (45 dev, 15 in batch 1, 40 in batch 2)
   run_eval.py       runs (or rescores) the benchmark for one prompt version -> results/<version>/
   compare.py        paired comparison of runs, exact McNemar test -> results/comparisons.json
   variance.py       spread of repeated runs -> results/qwen2.5-coder-7b/variance_v2.json
@@ -347,14 +365,17 @@ tests/              unit tests (see Validation)
 ## Limitations
 
 - 100 questions on one schema is a sanity benchmark, not a leaderboard. The 95% Wilson
-  interval of one run is 56.6–82.3% for Llama v2 on the 45 dev questions and 43.3–68.6% for
-  Llama v3 on the 55 held-out questions (`final_ex_wilson95` in each `summary.json`). Of the
-  paired comparisons on all 100 questions (`results/comparisons.json`), only Qwen against Llama
-  and Qwen v3 against its first v2 run are below p = 0.05. Against the other two v2 runs Qwen v3
-  gives p = 0.11, so its gain from v3 is likely but not settled.
+  interval of one run is 56.6–82.3% for Llama v2 on the 45 dev questions and 39.8–69.3% for
+  Llama v3 on the 40 batch-2 questions, the only ones held out for v3 (`final_ex_wilson95` in
+  each `summary.json`). Of the paired comparisons on all 100 questions
+  (`results/comparisons.json`), only Qwen against Llama and Qwen v3 against its first v2 run are
+  below p = 0.05. Against the other two v2 runs Qwen v3 gives p = 0.11, and on batch 2 it shows
+  no gain against any v2 run, so a gain from v3 on new questions is not shown.
 - The questions were written by someone who knows the schema, and the same person wrote the
-  prompts. Real users ask vaguer questions. Held-out batch 2 was written after the v3 views were
-  proposed, though before v3 was built or any model saw the questions.
+  prompts. Real users ask vaguer questions. Batch 1 is held out for v1 and v2 only: its v2
+  failures (h01, h08, h10, h12, h14, h15) are among those the v3 views were designed against.
+  Batch 2 was written after the v3 views were proposed, though before v3 was built or any model
+  saw the questions.
 - Four held-out questions (h03, h07, h09, h11) are variants of dev questions (another year or
   another grouping), and h03, the only batch-1 question v2 fixed, is dev q10 with a different
   year. Batch 1 is therefore not fully independent of the dev questions.

@@ -3,6 +3,11 @@
 Llama 3.2 3B with prompt v2 fails 19 of the first 60 questions (45 dev and held-out batch 1).
 One row per question is in [`results/v2/failures.csv`](../results/v2/failures.csv).
 
+The v3 views (`order_overview`, `ticket_overview`) were designed against these failures, six of
+which are batch-1 questions (h01, h08, h10, h12, h14, h15). Batch 1 is therefore held out for v1
+and v2 but not for v3; for v3 only batch 2 (h16 to h55) is
+([BENCHMARK.md](BENCHMARK.md#held-out-questions)).
+
 | Failure | n | Example |
 |---|---|---|
 | Uses the `sales_lines` view where the raw tables are needed (order status, customers without sales) | 5 | counts customers with no order via `sales_lines`, so a customer whose only order was cancelled counts as never having ordered |

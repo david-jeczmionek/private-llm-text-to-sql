@@ -36,17 +36,24 @@ heavy-tailed customer sizes and slower shipping to Norway, Spain and Italy.
 
 ## Held-out questions
 
-55 held-out questions are only scored, never used to change a prompt:
+55 held-out questions were not used to write the v1 or v2 prompt. For v3 only batch 2 is held
+out:
 
 - **Batch 1**, `h01` to `h15`: written after the v1 error analysis, in 8 of the 9 categories (no
   follow-up). With the 45 dev questions they are the 60 questions of the v1 and v2 runs in
-  `results/v1/` and `results/v2/`.
+  `results/v1/` and `results/v2/`. The v3 views were designed against the v2 failures on these 60
+  questions ([V2_FAILURES.md](V2_FAILURES.md)), six of which are batch-1 questions (h01, h08,
+  h10, h12, h14, h15 in [`results/v2/failures.csv`](../results/v2/failures.csv)). Batch 1 is
+  therefore held out for v1 and v2 but not for v3: `HELD_OUT_BATCHES` in
+  [`eval/run_eval.py`](../eval/run_eval.py), and the v3 summaries, reports and comparisons list
+  it as `batch 1`, not `holdout`.
 - **Batch 2**, `h16` to `h55` (`"batch": 2` in `eval/questions.jsonl`): 5 per category in the
   same 8 categories, written and committed with their gold SQL before any model was run on them
   (git history shows the order). They were written after the v3 views were proposed in the
-  README but before v3 was built. The same person wrote the questions, the gold SQL and the
-  prompts, so the held-out questions test against new wording, not against an outside view of
-  what users ask.
+  README but before v3 was built, and they are the only questions held out for every prompt.
+
+The same person wrote the questions, the gold SQL and the prompts, so the held-out questions test
+against new wording, not against an outside view of what users ask.
 
 ## First 60 questions: v1 and v2 in detail
 
