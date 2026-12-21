@@ -155,3 +155,23 @@ def test_llama_and_model_comparisons_match_the_results():
         f"fixed {len(qwen['fixed'])} questions and broke {len(qwen['broken'])} "
         "(exact McNemar p < 0.001)"
     ) in readme()
+
+
+def test_rounding_check_sentences_match_its_summary():
+    rc = json.loads((ROOT / "results" / "rounding_check" / "summary.json").read_text())
+    bench = [v for k, v in rc.items() if k.startswith("benchmark_")]
+    spider = [v for k, v in rc.items() if k.startswith("spider_")]
+    answers = sum(v["questions"] for v in bench)
+    assert {v["questions"] for v in spider} == {200}
+    assert sum(v["verdicts_changed"] for v in rc.values()) == 0
+    assert (
+        f"every committed run (the {len(bench)} benchmark runs, {answers} answers, and the "
+        f"{len(spider)} Spider runs of 200 questions) at 6 decimals: no lenient or strict verdict "
+        "changes."
+    ) in readme()
+    matching = " ".join((ROOT / "docs" / "MATCHING.md").read_text().split())
+    assert not any(c["gold_rows_differ"] for v in bench for c in v["details"])
+    changed = sum(v["questions_with_any_difference"] for v in bench)
+    assert f"the rows of {changed} of the {answers} answers of its {len(bench)} runs" in matching
+    (per_model,) = {v["questions_with_any_difference"] for v in spider}
+    assert f"the rows of {per_model} Spider questions per model" in matching

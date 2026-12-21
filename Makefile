@@ -12,10 +12,10 @@ SERVE ?= ./scripts/serve_model.sh
 DOCKER ?= docker
 export LLM_URL ?= http://127.0.0.1:8081
 
-.PHONY: help all venv venv-dev venv-spider lint test rounding-check data benchmark heldout variance rescore rescore-benchmark spider-data spider spider-runs spider-report
+.PHONY: help all venv venv-dev venv-spider lint test rounding-check rounding-check-benchmark data benchmark heldout variance rescore rescore-benchmark spider-data spider spider-runs spider-report
 
 help: ## List the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-20s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-26s %s\n", $$1, $$2}'
 
 all: test benchmark spider ## Tests, benchmark and Spider run (needs the model server and Spider data)
 
@@ -36,9 +36,14 @@ lint: ## ruff check and format check (needs make venv-dev)
 test: ## Run the fast tests (what CI runs)
 	$(PY) -m pytest -q
 
-# Needs data/company.db (make data) and, for the Spider part, the Spider data (make spider-data).
-rounding-check: ## Measure the effect of float rounding on the saved results (needs data and Spider data)
+# Every committed run: the benchmark runs on data/company.db and the Spider runs on the Spider
+# data (make spider-data). rounding-check-benchmark needs no Spider data: it recomputes the
+# benchmark entries and keeps the committed Spider ones.
+rounding-check: data ## Measure the effect of float rounding on every saved run (needs Spider data)
 	$(PY) -m eval.rounding_check
+
+rounding-check-benchmark: data ## The rounding check of the benchmark runs only (no Spider data)
+	$(PY) -m eval.rounding_check --benchmark-only
 
 data: ## Build the demo database data/company.db
 	$(PY) -m t2sql.seed

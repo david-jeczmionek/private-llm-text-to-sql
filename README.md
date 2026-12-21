@@ -202,8 +202,9 @@ row order are ignored, and numbers are compared at the coarser of the two printe
 (41.5 and 41.47 agree, 15.01 and 14.97 do not). Counts must match exactly, and text is compared
 case-insensitively ('Berlin' and 'berlin' agree). The model may return
 extra columns; the strict score allows none. `db.execute` rounds floats to 2 decimals before
-the comparison; `make rounding-check` shows that 6 decimals change no verdict. Full rule and
-rounding check in [docs/MATCHING.md](docs/MATCHING.md).
+the comparison. `make rounding-check` reruns the saved queries of every committed run (the 9
+benchmark runs, 700 answers, and the 2 Spider runs of 200 questions) at 6 decimals: no lenient or
+strict verdict changes. Full rule and rounding check in [docs/MATCHING.md](docs/MATCHING.md).
 
 None of the four worked examples in the prompt is a benchmark question, but dev q38 ("Average
 satisfaction score by ticket priority") differs from the fourth ("by ticket category") by one
@@ -231,8 +232,11 @@ official Spider scorer is downloaded); the Spider code runs on a tiny fixture da
   report, the paired comparison with its exact McNemar p-values against hand-computed values, the
   per-view query counts, the figure's per-split counts, and batch 1 held out for v1 and v2 but
   not for v3.
-  [`tests/test_readme.py`](tests/test_readme.py) checks the comparisons this README quotes
-  against `results/comparisons.json`.
+  [`tests/test_readme.py`](tests/test_readme.py) checks the results table and the comparisons
+  and intervals this README quotes against the committed result files.
+- **Rounding check** ([`tests/test_rounding_check.py`](tests/test_rounding_check.py)):
+  `results/rounding_check/summary.json` covers every committed `records.jsonl`, a strict verdict
+  change counts, and the benchmark-only mode keeps the Spider entries.
 - **Spider code** ([`tests/test_spider.py`](tests/test_spider.py)): prompt, repair round,
   sampling, intervals, taxonomy rules.
 - **HTTP API** ([`tests/test_app.py`](tests/test_app.py)): routes, request limits, unrounded
@@ -276,7 +280,8 @@ git status --short             # empty: every file under results/ and docs/image
 | Unit tests | `make test` | seconds | nothing |
 | Benchmark scores, comparisons, the Qwen spread and the figures, from saved queries | `make rescore-benchmark` | under a minute | nothing |
 | Spider tables, official scorer, taxonomy, figures, from saved queries | `make venv-spider && make spider-data && make rescore` | under a minute plus the download | 206 MB Spider download |
-| Rounding check | `make rounding-check` | up to a few minutes | Spider data (`make spider-data`) |
+| Rounding check, every committed run | `make rounding-check` | up to a few minutes | Spider data (`make spider-data`) |
+| Rounding check, benchmark runs only (keeps the Spider entries) | `make rounding-check-benchmark` | under a minute | nothing |
 | First 60 questions, Llama 3.2 3B, v1 and v2 (`results/v1`, `results/v2`) | `make benchmark` | about 5 min per prompt (60 questions at about 5 s) | Docker, 2.0 GB model |
 | Held-out batch 2 with v1 and v2, and v3 on all 100 questions, Llama 3.2 3B | `make heldout` | 180 questions at a median of 5.9 to 7.5 s on a loaded machine | Docker, 2.0 GB model |
 | Qwen2.5-Coder 7B: three v2 runs in shuffled order, then v3 | `make variance` | 400 questions at a median of 10.5 to 14.8 s on a loaded machine | Docker, 4.7 GB model |
