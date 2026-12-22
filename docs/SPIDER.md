@@ -178,9 +178,10 @@ ambiguity. The per-row labels and reasons are in
 `db.execute` rounds every float in a result to 2 decimals, for the gold query and the model's
 query alike, before the repo matcher compares them. The official match is not affected: it runs
 its own executor. [`eval/rounding_check`](../eval/rounding_check.py) reruns every saved query with
-6 decimals and compares the repo-matcher verdicts
+6 decimals and compares the repo-matcher verdicts, lenient and strict
 ([`results/rounding_check/summary.json`](../results/rounding_check/summary.json)). On the Spider
 subset 9 questions per model return a different gold or predicted result at 6 decimals (rows
 differ in the third decimal or later), and no verdict changes for either model, at any of the
-three stages. On the 60-question benchmark no result differs, for v1 or v2.
+three stages. On the 9 committed benchmark runs (700 answers) no gold result differs, 34 of the
+model's answers do, and no verdict changes either.
 

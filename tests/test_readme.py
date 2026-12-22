@@ -175,3 +175,9 @@ def test_rounding_check_sentences_match_its_summary():
     assert f"the rows of {changed} of the {answers} answers of its {len(bench)} runs" in matching
     (per_model,) = {v["questions_with_any_difference"] for v in spider}
     assert f"the rows of {per_model} Spider questions per model" in matching
+    spider_md = " ".join((ROOT / "docs" / "SPIDER.md").read_text().split())
+    assert f"On the Spider subset {per_model} questions per model return a different" in spider_md
+    assert (
+        f"On the {len(bench)} committed benchmark runs ({answers} answers) no gold result "
+        f"differs, {changed} of the model's answers do, and no verdict changes either."
+    ) in spider_md
